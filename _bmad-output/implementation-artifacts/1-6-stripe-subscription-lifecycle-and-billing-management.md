@@ -4,7 +4,7 @@ baseline_commit: 2ca7467
 
 # Story 1.6: Stripe subscription lifecycle and billing management
 
-Status: ready-for-dev
+Status: review
 
 ## Story
 
@@ -20,25 +20,25 @@ so that I can continue using Kotobuddy without manual billing support.
 
 ## Tasks / Subtasks
 
-- [ ] Extend the billing data model for Stripe-managed lifecycle state (AC: 1, 2, 3)
-  - [ ] Expand the current local subscription model with the Stripe identity fields needed to reconcile customer, subscription, and price ownership over time.
-  - [ ] Add repository methods for idempotent create/update behavior when Stripe checkout or webhook events arrive.
-  - [ ] Record any schema changes as migration artifacts under `backend/migrations/versions/`.
-- [ ] Implement Stripe checkout and customer portal backend flows (AC: 1, 3)
-  - [ ] Replace the current Stripe checkout and customer portal placeholders with real integration-boundary logic that creates hosted sessions using configured env vars.
-  - [ ] Add authenticated `/api/v1/billing` endpoints for starting checkout and launching the customer portal.
-  - [ ] Keep vendor-specific mapping and SDK calls inside the Stripe integration and billing service boundaries.
-- [ ] Implement Stripe webhook verification and subscription reconciliation (AC: 2)
-  - [ ] Add a webhook endpoint that verifies Stripe signatures before processing events.
-  - [ ] Reconcile relevant checkout and subscription events into the local subscription record idempotently.
-  - [ ] Preserve access-state compatibility with the trial gating introduced in Story `1.5`.
-- [ ] Connect the billing UI to the hosted Stripe flows (AC: 1, 3)
-  - [ ] Update the billing settings experience so trialing, active, expired, or inactive users can launch the correct hosted Stripe action.
-  - [ ] Route inactive or expired users toward checkout rather than leaving them on a dead-end message.
-  - [ ] Preserve the calm, direct billing tone from the UX spec without adding manipulative urgency.
-- [ ] Add verification coverage for Stripe integration boundaries (AC: 1, 2, 3)
-  - [ ] Add backend tests for checkout creation, webhook verification/failure handling, idempotent reconciliation, and portal launch behavior.
-  - [ ] Run the available verification commands after implementation and record any unavoidable gaps.
+- [x] Extend the billing data model for Stripe-managed lifecycle state (AC: 1, 2, 3)
+  - [x] Expand the current local subscription model with the Stripe identity fields needed to reconcile customer, subscription, and price ownership over time.
+  - [x] Add repository methods for idempotent create/update behavior when Stripe checkout or webhook events arrive.
+  - [x] Record any schema changes as migration artifacts under `backend/migrations/versions/`.
+- [x] Implement Stripe checkout and customer portal backend flows (AC: 1, 3)
+  - [x] Replace the current Stripe checkout and customer portal placeholders with real integration-boundary logic that creates hosted sessions using configured env vars.
+  - [x] Add authenticated `/api/v1/billing` endpoints for starting checkout and launching the customer portal.
+  - [x] Keep vendor-specific mapping and SDK calls inside the Stripe integration and billing service boundaries.
+- [x] Implement Stripe webhook verification and subscription reconciliation (AC: 2)
+  - [x] Add a webhook endpoint that verifies Stripe signatures before processing events.
+  - [x] Reconcile relevant checkout and subscription events into the local subscription record idempotently.
+  - [x] Preserve access-state compatibility with the trial gating introduced in Story `1.5`.
+- [x] Connect the billing UI to the hosted Stripe flows (AC: 1, 3)
+  - [x] Update the billing settings experience so trialing, active, expired, or inactive users can launch the correct hosted Stripe action.
+  - [x] Route inactive or expired users toward checkout rather than leaving them on a dead-end message.
+  - [x] Preserve the calm, direct billing tone from the UX spec without adding manipulative urgency.
+- [x] Add verification coverage for Stripe integration boundaries (AC: 1, 2, 3)
+  - [x] Add backend tests for checkout creation, webhook verification/failure handling, idempotent reconciliation, and portal launch behavior.
+  - [x] Run the available verification commands after implementation and record any unavoidable gaps.
 
 ## Dev Notes
 
@@ -173,10 +173,41 @@ GPT-5 Codex
 
 ### Completion Notes List
 
-- Story `1.6` context was created after local trial gating and entitlement truth were implemented, so Stripe work can focus on hosted billing lifecycle instead of inventing access control from scratch.
-- The current repo still lacks real Stripe integration code and SDK-backed billing endpoints, which makes checkout, portal, and webhook reconciliation the core implementation tasks.
+- Added the official `stripe` Python SDK to the backend environment and extended the local subscription model with Stripe customer, subscription, and price identifiers plus an idempotent `stripe_events` log.
+- Implemented real `/api/v1/billing/checkout`, `/portal`, and `/webhooks/stripe` routes with provider-specific behavior isolated inside the Stripe integration and billing service boundaries.
+- Added checkout, portal, signature-verification, and webhook-reconciliation code paths that update the local subscription truth model established in Story `1.5`.
+- Upgraded billing status responses and the billing settings UI so users can start a trial, open hosted checkout, or launch the Stripe portal based on their current entitlement and Stripe-customer state.
+- Added backend coverage for checkout, portal, invalid webhook signatures, and idempotent Stripe reconciliation, while preserving the existing trial/entitlement tests from Story `1.5`.
+- Verification passed with `./.venv/bin/pytest`, `./.venv/bin/python -m compileall src/kotobuddy_api`, `npm --prefix frontend run lint`, and `npm --prefix frontend run build`.
 
 ### File List
 
 - _bmad-output/implementation-artifacts/1-6-stripe-subscription-lifecycle-and-billing-management.md
 - _bmad-output/implementation-artifacts/sprint-status.yaml
+- .env.example
+- backend/.env.example
+- backend/migrations/versions/20260605_2045_add_stripe_subscription_fields.py
+- backend/pyproject.toml
+- backend/src/kotobuddy_api/api/v1/billing.py
+- backend/src/kotobuddy_api/config/settings.py
+- backend/src/kotobuddy_api/db/models/__init__.py
+- backend/src/kotobuddy_api/db/models/stripe_event.py
+- backend/src/kotobuddy_api/db/models/subscription.py
+- backend/src/kotobuddy_api/integrations/stripe/client.py
+- backend/src/kotobuddy_api/integrations/stripe/mappers.py
+- backend/src/kotobuddy_api/integrations/stripe/signatures.py
+- backend/src/kotobuddy_api/repositories/stripe_events.py
+- backend/src/kotobuddy_api/repositories/subscriptions.py
+- backend/src/kotobuddy_api/schemas/billing.py
+- backend/src/kotobuddy_api/services/billing/checkout.py
+- backend/src/kotobuddy_api/services/billing/customer_portal.py
+- backend/src/kotobuddy_api/services/billing/entitlements.py
+- backend/src/kotobuddy_api/services/billing/webhooks.py
+- backend/src/kotobuddy_api/tests/unit/test_billing.py
+- backend/src/kotobuddy_api/tests/unit/test_billing_stripe.py
+- backend/uv.lock
+- frontend/src/app/(app)/settings/billing/page.tsx
+- frontend/src/features/billing/api/billing-client.ts
+- frontend/src/features/billing/components/billing-settings-panel.tsx
+- frontend/src/features/billing/hooks/use-billing-status.ts
+- frontend/src/features/billing/types.ts

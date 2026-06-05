@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     google_client_id: str | None = None
     google_client_secret: str | None = None
     stripe_secret_key: str | None = None
+    stripe_price_id: str | None = None
     stripe_webhook_secret: str | None = None
     email_from: str = "no-reply@example.com"
 

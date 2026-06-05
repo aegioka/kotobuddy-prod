@@ -11,3 +11,15 @@ export function startTrial() {
     method: "POST",
   });
 }
+
+export function createCheckoutSession() {
+  return httpClient<{ url: string }>("/billing/checkout", {
+    method: "POST",
+  });
+}
+
+export function createCustomerPortalSession() {
+  return httpClient<{ url: string }>("/billing/portal", {
+    method: "POST",
+  });
+}

@@ -22,4 +22,9 @@ class BillingStatusResponse(BillingSchemaModel):
     status: Literal["inactive", "trialing", "active", "past_due", "canceled", "expired"]
     current_period_ends_at: datetime | None
     can_start_trial: bool
+    has_stripe_customer: bool
     is_entitled: bool
+
+
+class BillingRedirectResponse(BillingSchemaModel):
+    url: str

@@ -1,0 +1,212 @@
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+
+import pytest
+import pytest_asyncio
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.pool import StaticPool
+
+from kotobuddy_api.api.dependencies.db import db_session
+from kotobuddy_api.api.v1 import billing as billing_routes
+from kotobuddy_api.db import models  # noqa: F401
+from kotobuddy_api.db.base import Base
+from kotobuddy_api.db.models.stripe_event import StripeEvent
+from kotobuddy_api.db.models.subscription import Subscription
+from kotobuddy_api.main import app
+
+
+@pytest_asyncio.fixture
+async def client() -> AsyncClient:
+    engine = create_async_engine(
+        "sqlite+aiosqlite:///:memory:",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    session_factory = async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
+
+    async with engine.begin() as connection:
+        await connection.run_sync(Base.metadata.create_all)
+
+    async def override_db_session():
+        async with session_factory() as session:
+            yield session
+
+    app.dependency_overrides[db_session] = override_db_session
+    app.state.test_session_factory = session_factory
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app),
+        base_url="http://testserver",
+    ) as test_client:
+        yield test_client
+
+    app.dependency_overrides.clear()
+    delattr(app.state, "test_session_factory")
+    await engine.dispose()
+
+
+async def register_user(client: AsyncClient, email: str = "reader@example.com") -> None:
+    response = await client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": email,
+            "password": "very-secret-pass",
+            "displayName": "Reader",
+        },
+    )
+    assert response.status_code == 201
+
+
+@pytest.mark.asyncio
+async def test_checkout_endpoint_returns_hosted_url(
+    client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    await register_user(client)
+
+    async def fake_create_checkout_redirect(*_args, **_kwargs):
+        return "https://checkout.stripe.test/session"
+
+    monkeypatch.setattr(
+        billing_routes,
+        "create_checkout_redirect",
+        fake_create_checkout_redirect,
+    )
+
+    response = await client.post("/api/v1/billing/checkout")
+
+    assert response.status_code == 200
+    assert response.json() == {"url": "https://checkout.stripe.test/session"}
+
+
+@pytest.mark.asyncio
+async def test_portal_endpoint_requires_linked_stripe_customer(client: AsyncClient) -> None:
+    await register_user(client)
+
+    response = await client.post("/api/v1/billing/portal")
+
+    assert response.status_code == 409
+    assert response.json()["code"] == "billing_portal_unavailable"
+
+
+@pytest.mark.asyncio
+async def test_portal_endpoint_returns_hosted_url(
+    client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    await register_user(client)
+    await client.post("/api/v1/billing/trial/start")
+
+    session_factory = app.state.test_session_factory
+    async with session_factory() as session:
+        subscription = (await session.execute(select(Subscription))).scalar_one()
+        subscription.stripe_customer_id = "cus_123"
+        await session.commit()
+
+    async def fake_create_customer_portal_redirect(*_args, **_kwargs):
+        return "https://billing.stripe.test/session"
+
+    monkeypatch.setattr(
+        billing_routes,
+        "create_customer_portal_redirect",
+        fake_create_customer_portal_redirect,
+    )
+
+    response = await client.post("/api/v1/billing/portal")
+
+    assert response.status_code == 200
+    assert response.json() == {"url": "https://billing.stripe.test/session"}
+
+
+@pytest.mark.asyncio
+async def test_stripe_webhook_rejects_invalid_signature(
+    client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fake_construct_stripe_event(**_kwargs):
+        raise billing_routes.StripeIntegrationError("bad signature")
+
+    monkeypatch.setattr(
+        billing_routes,
+        "construct_stripe_event",
+        fake_construct_stripe_event,
+    )
+
+    response = await client.post(
+        "/api/v1/billing/webhooks/stripe",
+        content=b"{}",
+        headers={"Stripe-Signature": "invalid"},
+    )
+
+    assert response.status_code == 400
+    assert response.json()["code"] == "invalid_webhook_signature"
+
+
+@pytest.mark.asyncio
+async def test_stripe_webhook_reconciles_subscription_idempotently(client: AsyncClient) -> None:
+    await register_user(client)
+    await client.post("/api/v1/billing/trial/start")
+
+    fake_event = {
+        "id": "evt_test_1",
+        "type": "customer.subscription.updated",
+        "data": {
+            "object": {
+                "id": "sub_test_1",
+                "customer": "cus_test_1",
+                "status": "active",
+                "current_period_end": int(
+                    (datetime.now(UTC) + timedelta(days=30)).timestamp()
+                ),
+                "metadata": {"user_id": None},
+                "items": {"data": [{"price": {"id": "price_test_1"}}]},
+            }
+        },
+    }
+
+    session_factory = app.state.test_session_factory
+    async with session_factory() as session:
+        subscription = (await session.execute(select(Subscription))).scalar_one()
+        fake_event["data"]["object"]["metadata"]["user_id"] = subscription.user_id
+
+    def fake_construct_stripe_event(**_kwargs):
+        return fake_event
+
+    monkeypatch = pytest.MonkeyPatch()
+    monkeypatch.setattr(
+        billing_routes,
+        "construct_stripe_event",
+        fake_construct_stripe_event,
+    )
+
+    try:
+        first_response = await client.post(
+            "/api/v1/billing/webhooks/stripe",
+            content=b"{}",
+            headers={"Stripe-Signature": "good"},
+        )
+        second_response = await client.post(
+            "/api/v1/billing/webhooks/stripe",
+            content=b"{}",
+            headers={"Stripe-Signature": "good"},
+        )
+    finally:
+        monkeypatch.undo()
+
+    assert first_response.status_code == 200
+    assert first_response.json() == {"processed": True}
+    assert second_response.status_code == 200
+    assert second_response.json() == {"processed": False}
+
+    async with session_factory() as session:
+        subscription = (await session.execute(select(Subscription))).scalar_one()
+        events = (await session.execute(select(StripeEvent))).scalars().all()
+
+    assert subscription.status == "active"
+    assert subscription.stripe_customer_id == "cus_test_1"
+    assert subscription.stripe_subscription_id == "sub_test_1"
+    assert subscription.stripe_price_id == "price_test_1"
+    assert len(events) == 1

@@ -29,6 +29,7 @@ class BillingSnapshot:
     status: SubscriptionStatus
     current_period_ends_at: datetime | None
     can_start_trial: bool
+    has_stripe_customer: bool
     is_entitled: bool
 
 
@@ -53,6 +54,7 @@ def snapshot_subscription(subscription: Subscription | None) -> BillingSnapshot:
             status="inactive",
             current_period_ends_at=None,
             can_start_trial=True,
+            has_stripe_customer=False,
             is_entitled=False,
         )
 
@@ -68,6 +70,7 @@ def snapshot_subscription(subscription: Subscription | None) -> BillingSnapshot:
             else None
         ),
         can_start_trial=subscription.trial_started_at is None,
+        has_stripe_customer=subscription.stripe_customer_id is not None,
         is_entitled=effective_status in ACTIVE_ENTITLEMENT_STATUSES,
     )
 

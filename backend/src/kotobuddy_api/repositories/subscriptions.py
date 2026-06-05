@@ -19,6 +19,23 @@ class SubscriptionRepository:
         )
         return result.scalar_one_or_none()
 
+    async def get_by_stripe_customer_id(self, stripe_customer_id: str) -> Subscription | None:
+        result = await self.session.execute(
+            select(Subscription).where(Subscription.stripe_customer_id == stripe_customer_id)
+        )
+        return result.scalar_one_or_none()
+
+    async def get_by_stripe_subscription_id(
+        self,
+        stripe_subscription_id: str,
+    ) -> Subscription | None:
+        result = await self.session.execute(
+            select(Subscription).where(
+                Subscription.stripe_subscription_id == stripe_subscription_id
+            )
+        )
+        return result.scalar_one_or_none()
+
     async def create_for_user(
         self,
         *,
@@ -31,6 +48,9 @@ class SubscriptionRepository:
             id=str(uuid4()),
             user_id=user_id,
             status=status,
+            stripe_customer_id=None,
+            stripe_subscription_id=None,
+            stripe_price_id=None,
             trial_started_at=trial_started_at,
             current_period_ends_at=current_period_ends_at,
         )
@@ -47,5 +67,19 @@ class SubscriptionRepository:
     ) -> Subscription:
         subscription.status = status
         subscription.current_period_ends_at = current_period_ends_at
+        await self.session.flush()
+        return subscription
+
+    async def update_stripe_fields(
+        self,
+        subscription: Subscription,
+        *,
+        stripe_customer_id: str | None,
+        stripe_subscription_id: str | None,
+        stripe_price_id: str | None,
+    ) -> Subscription:
+        subscription.stripe_customer_id = stripe_customer_id
+        subscription.stripe_subscription_id = stripe_subscription_id
+        subscription.stripe_price_id = stripe_price_id
         await self.session.flush()
         return subscription

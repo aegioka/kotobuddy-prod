@@ -77,6 +77,7 @@ async def test_billing_status_defaults_to_inactive_before_trial(client: AsyncCli
         "status": "inactive",
         "currentPeriodEndsAt": None,
         "canStartTrial": True,
+        "hasStripeCustomer": False,
         "isEntitled": False,
     }
 
@@ -104,6 +105,7 @@ async def test_start_trial_activates_entitlement_and_unlocks_reader(client: Asyn
     assert trial_response.status_code == 201
     assert trial_response.json()["status"] == "trialing"
     assert trial_response.json()["canStartTrial"] is False
+    assert trial_response.json()["hasStripeCustomer"] is False
     assert trial_response.json()["isEntitled"] is True
     assert trial_response.json()["currentPeriodEndsAt"] is not None
 
@@ -133,6 +135,7 @@ async def test_expired_trial_remains_inactive_and_cannot_restart(client: AsyncCl
     assert status_response.json()["status"] == "expired"
     assert status_response.json()["isEntitled"] is False
     assert status_response.json()["canStartTrial"] is False
+    assert status_response.json()["hasStripeCustomer"] is False
 
     retry_response = await client.post("/api/v1/billing/trial/start")
     assert retry_response.status_code == 409
