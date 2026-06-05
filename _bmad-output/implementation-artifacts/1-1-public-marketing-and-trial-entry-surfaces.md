@@ -1,6 +1,10 @@
+---
+baseline_commit: 6654ae5
+---
+
 # Story 1.1: Public marketing and trial-entry surfaces
 
-Status: ready-for-dev
+Status: review
 
 <!-- Note: Validation is optional. Run validate-create-story for quality check before dev-story. -->
 
@@ -17,26 +21,26 @@ so that I can understand Kotobuddy’s value and start a trial confidently.
 
 ## Tasks / Subtasks
 
-- [ ] Refine the shared marketing shell and public navigation (AC: 1, 2)
-  - [ ] Keep the existing `frontend/src/app/(marketing)/layout.tsx` route-group layout and evolve it rather than replacing the route structure.
-  - [ ] Improve `frontend/src/components/marketing/site-header.tsx` navigation and CTA behavior so public routes consistently route to pricing, demo, login, and register.
-  - [ ] Add or refine page-level metadata where appropriate for public marketing surfaces.
-- [ ] Expand the landing page into a clearer acquisition surface (AC: 1, 2)
-  - [ ] Extend `frontend/src/app/(marketing)/page.tsx` with stronger value communication, clearer proof/walkthrough framing, and clearer trial-entry CTA hierarchy.
-  - [ ] Preserve the existing reading-first visual language from the scaffold and UX docs instead of introducing a generic SaaS layout.
-  - [ ] Keep authenticated study surfaces inaccessible from marketing routes.
-- [ ] Replace placeholder pricing and demo pages with meaningful launch-ready content (AC: 1, 2)
-  - [ ] Upgrade `frontend/src/app/(marketing)/pricing/page.tsx` to explain the seven-day trial, the monthly subscription, and what the paywall protects.
-  - [ ] Upgrade `frontend/src/app/(marketing)/demo/page.tsx` into a lightweight walkthrough of paste -> analyze -> inspect -> save -> review.
-  - [ ] Ensure copy remains calm, literate, and non-manipulative.
-- [ ] Tighten responsive and accessibility behavior for public pages (AC: 1)
-  - [ ] Make sure marketing layouts remain usable on desktop-first and narrower mobile widths.
-  - [ ] Verify navigation, CTA links, and section structure are keyboard-usable and text-labeled.
-  - [ ] Preserve good semantic heading structure and readable content spacing.
-- [ ] Verify implementation safely against current scaffold constraints (AC: 2)
-  - [ ] Do not regenerate the frontend or move files out of the agreed `app/(marketing)` route group.
-  - [ ] Reuse existing shared components and CSS tokens before adding new primitives.
-  - [ ] Run the available verification commands after implementation and record any unavoidable gaps.
+- [x] Refine the shared marketing shell and public navigation (AC: 1, 2)
+  - [x] Keep the existing `frontend/src/app/(marketing)/layout.tsx` route-group layout and evolve it rather than replacing the route structure.
+  - [x] Improve `frontend/src/components/marketing/site-header.tsx` navigation and CTA behavior so public routes consistently route to pricing, demo, login, and register.
+  - [x] Add or refine page-level metadata where appropriate for public marketing surfaces.
+- [x] Expand the landing page into a clearer acquisition surface (AC: 1, 2)
+  - [x] Extend `frontend/src/app/(marketing)/page.tsx` with stronger value communication, clearer proof/walkthrough framing, and clearer trial-entry CTA hierarchy.
+  - [x] Preserve the existing reading-first visual language from the scaffold and UX docs instead of introducing a generic SaaS layout.
+  - [x] Keep authenticated study surfaces inaccessible from marketing routes.
+- [x] Replace placeholder pricing and demo pages with meaningful launch-ready content (AC: 1, 2)
+  - [x] Upgrade `frontend/src/app/(marketing)/pricing/page.tsx` to explain the seven-day trial, the monthly subscription, and what the paywall protects.
+  - [x] Upgrade `frontend/src/app/(marketing)/demo/page.tsx` into a lightweight walkthrough of paste -> analyze -> inspect -> save -> review.
+  - [x] Ensure copy remains calm, literate, and non-manipulative.
+- [x] Tighten responsive and accessibility behavior for public pages (AC: 1)
+  - [x] Make sure marketing layouts remain usable on desktop-first and narrower mobile widths.
+  - [x] Verify navigation, CTA links, and section structure are keyboard-usable and text-labeled.
+  - [x] Preserve good semantic heading structure and readable content spacing.
+- [x] Verify implementation safely against current scaffold constraints (AC: 2)
+  - [x] Do not regenerate the frontend or move files out of the agreed `app/(marketing)` route group.
+  - [x] Reuse existing shared components and CSS tokens before adding new primitives.
+  - [x] Run the available verification commands after implementation and record any unavoidable gaps.
 
 ## Dev Notes
 
@@ -156,21 +160,38 @@ GPT-5 Codex
 
 - `git log --oneline -5`
 - `git show --stat --name-only HEAD`
+- `npm --prefix frontend run lint`
+- `npm --prefix frontend run build`
 
 ### Completion Notes List
 
-- Ultimate context engine analysis completed - comprehensive developer guide created.
-- No previous story file existed, so this story context is based on epics, architecture, UX, current scaffold files, and the initial scaffold commit.
-- Frontend test-harness setup is not yet present in the repo; implementation should verify with the available lint/build checks and note any remaining tooling gaps.
+- Extended the existing marketing route group rather than regenerating it, adding stronger landing-page acquisition copy, a public walkthrough, and a real pricing surface that matches the reading-first UX direction.
+- Added a temporary frontend proxy gate for authenticated study routes so the product workflow is not publicly usable before the auth and entitlement stories land.
+- Fixed scaffold-level frontend issues that blocked validation, including missing `AuthShell` imports on auth pages, deprecated TypeScript path configuration, and Next/Eslint config cleanup needed for a clean lint/build pass.
+- Validation completed with `npm --prefix frontend run lint` and `npm --prefix frontend run build`.
+- Browser-based visual verification was not run in this story; validation relied on successful static production build and lint checks.
 
 ### File List
 
+- package-lock.json
+- frontend/eslint.config.mjs
+- frontend/next-env.d.ts
+- frontend/postcss.config.mjs
+- frontend/tsconfig.json
+- frontend/src/app/(auth)/forgot-password/page.tsx
+- frontend/src/app/(auth)/login/page.tsx
+- frontend/src/app/(auth)/register/page.tsx
+- frontend/src/app/(auth)/reset-password/page.tsx
 - frontend/src/app/(marketing)/layout.tsx
 - frontend/src/app/(marketing)/page.tsx
 - frontend/src/app/(marketing)/pricing/page.tsx
 - frontend/src/app/(marketing)/demo/page.tsx
 - frontend/src/components/marketing/site-header.tsx
-- frontend/src/components/ui/button-link.tsx
-- frontend/src/components/ui/section-card.tsx
 - frontend/src/app/globals.css
-- frontend/src/app/layout.tsx
+- frontend/src/proxy.ts
+
+### Change Log
+
+- Expanded the public marketing shell, landing page, pricing page, and walkthrough page to meet Story 1.1 acquisition and gating requirements.
+- Added a temporary protected-route proxy so app study surfaces redirect to `/login` until later auth and billing stories are implemented.
+- Cleaned frontend configuration and imports so the scaffold passes lint and production build verification.

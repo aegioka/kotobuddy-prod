@@ -1,9 +1,6 @@
-import { FlatCompat } from "@eslint/eslintrc";
+import coreWebVitals from "eslint-config-next/core-web-vitals";
+import typescriptConfig from "eslint-config-next/typescript";
 
-const compat = new FlatCompat({
-  baseDirectory: import.meta.dirname,
-});
+const config = [...coreWebVitals, ...typescriptConfig];
 
-export default [
-  ...compat.extends("next/core-web-vitals", "next/typescript"),
-];
+export default config;

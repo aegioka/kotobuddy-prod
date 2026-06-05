@@ -1,5 +1,33 @@
+import type { Metadata } from "next";
 import { ButtonLink } from "@/components/ui/button-link";
 import { SectionCard } from "@/components/ui/section-card";
+
+export const metadata: Metadata = {
+  title: "Kotobuddy | Read your own Japanese text",
+  description:
+    "Turn pasted Japanese text into a calm, interactive reading and review workflow built for real material.",
+};
+
+const workflowSteps = [
+  {
+    eyebrow: "Step 1",
+    title: "Paste the text you actually want to read",
+    copy:
+      "Bring in a book passage, article excerpt, transcript, or game dialogue instead of waiting for curated content to catch up with your interests.",
+  },
+  {
+    eyebrow: "Step 2",
+    title: "Study it in a reader that stays readable",
+    copy:
+      "Inspect words inline, keep the page feeling like prose, and stop bouncing between separate reader, dictionary, and deck-building tools.",
+  },
+  {
+    eyebrow: "Step 3",
+    title: "Keep the parts worth returning to",
+    copy:
+      "Save pages into folders by source, add useful root words once, and return later with review that stays grounded in the material you chose.",
+  },
+] as const;
 
 export default function LandingPage() {
   return (
@@ -56,6 +84,45 @@ export default function LandingPage() {
             same root word across every conjugated form you encounter.
           </p>
         </SectionCard>
+      </section>
+      <section className="marketing-band">
+        <div className="marketing-band__intro">
+          <p className="hero__eyebrow">How it works</p>
+          <h2 className="marketing-band__title">
+            One workflow from pasted passage to saved study loop.
+          </h2>
+          <p className="page-copy">
+            The value is not raw dictionary access. It is the handoff between
+            reading, understanding, saving context, and returning later without
+            rebuilding your study session from scratch.
+          </p>
+        </div>
+        <div className="marketing-band__grid">
+          {workflowSteps.map((step) => (
+            <SectionCard key={step.title} eyebrow={step.eyebrow} title={step.title}>
+              <p>{step.copy}</p>
+            </SectionCard>
+          ))}
+        </div>
+      </section>
+      <section className="marketing-callout">
+        <div>
+          <p className="hero__eyebrow">Launch pricing</p>
+          <h2 className="marketing-callout__title">
+            Seven days free, then one focused monthly subscription.
+          </h2>
+          <p className="page-copy">
+            Kotobuddy is priced to replace a fragmented workflow, not to hide
+            the product behind a maze of tiers. Start with the trial, then keep
+            going for $4.99/month if the reader earns its place in your study routine.
+          </p>
+        </div>
+        <div className="hero__actions">
+          <ButtonLink href="/pricing">View pricing</ButtonLink>
+          <ButtonLink href="/register" variant="secondary">
+            Start your trial
+          </ButtonLink>
+        </div>
       </section>
     </main>
   );
