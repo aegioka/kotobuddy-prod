@@ -1,0 +1,13 @@
+import type { ReactNode } from "react";
+import { SiteHeader } from "@/components/marketing/site-header";
+
+export default function MarketingLayout({
+  children,
+}: Readonly<{ children: ReactNode }>) {
+  return (
+    <>
+      <SiteHeader />
+      {children}
+    </>
+  );
+}
