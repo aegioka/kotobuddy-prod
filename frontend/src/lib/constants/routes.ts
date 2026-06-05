@@ -4,6 +4,7 @@ export const routes = {
   demo: "/demo",
   login: "/login",
   register: "/register",
+  forgotPassword: "/forgot-password",
   dashboard: "/dashboard",
   reader: "/reader",
   library: "/library",

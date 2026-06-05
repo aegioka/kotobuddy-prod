@@ -393,6 +393,76 @@ input {
   color: var(--ink-secondary);
 }
 
+.auth-form {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.auth-field {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.auth-field__label,
+.auth-form__prompt {
+  color: var(--ink-secondary);
+}
+
+.auth-input {
+  width: 100%;
+  border-radius: 14px;
+  border: 1px solid var(--border-hairline);
+  background: rgba(247, 243, 234, 0.88);
+  padding: 0.85rem 1rem;
+}
+
+.auth-input:focus {
+  outline: 2px solid rgba(37, 93, 139, 0.18);
+  border-color: var(--primary);
+}
+
+.auth-field__error,
+.auth-form__error {
+  color: var(--error);
+}
+
+.auth-form__error {
+  margin: 0;
+}
+
+.auth-submit {
+  border: 0;
+  border-radius: 999px;
+  padding: 0.9rem 1.25rem;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  cursor: pointer;
+  transition:
+    transform 140ms ease,
+    opacity 140ms ease;
+}
+
+.auth-submit:hover:enabled {
+  transform: translateY(-1px);
+}
+
+.auth-submit:disabled {
+  cursor: wait;
+  opacity: 0.75;
+}
+
+.auth-form__footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.auth-form__footer a {
+  color: var(--primary);
+}
+
 .reader-shell {
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) minmax(280px, 0.7fr);

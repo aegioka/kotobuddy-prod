@@ -4,7 +4,7 @@ baseline_commit: 4fa8898
 
 # Story 1.2: Local account registration and secure session login
 
-Status: ready-for-dev
+Status: review
 
 ## Story
 
@@ -20,24 +20,24 @@ so that I can access the product through a secure server-managed session.
 
 ## Tasks / Subtasks
 
-- [ ] Implement backend registration and password-auth foundations (AC: 1, 3)
-  - [ ] Extend the current auth persistence layer in `backend/src/kotobuddy_api/repositories/users.py` and related models so local accounts can be created and queried by email without bypassing service boundaries.
-  - [ ] Add a maintained password-hashing path in `backend/src/kotobuddy_api/services/auth/password_auth.py` rather than writing custom crypto logic.
-  - [ ] Implement the register endpoint in `backend/src/kotobuddy_api/api/v1/auth.py` using typed schemas and normalized API errors for duplicate email or invalid input cases.
-- [ ] Implement server-managed login and logout sessions (AC: 2, 3)
-  - [ ] Extend `backend/src/kotobuddy_api/repositories/sessions.py` and `backend/src/kotobuddy_api/services/auth/sessions.py` to create, hash, persist, and invalidate session records.
-  - [ ] Update the login and logout endpoints in `backend/src/kotobuddy_api/api/v1/auth.py` so successful login sets the configured session cookie and logout clears it.
-  - [ ] Keep cookie issuance aligned with `backend/src/kotobuddy_api/config/security.py` and settings-backed names and secure flags.
-- [ ] Connect the frontend auth pages to the real local-account flow (AC: 1, 2, 3)
-  - [ ] Replace the placeholder auth pages in `frontend/src/app/(auth)/register/page.tsx` and `frontend/src/app/(auth)/login/page.tsx` with real form interactions that submit to the backend.
-  - [ ] Build the auth-specific API and type layer under `frontend/src/features/auth/` rather than placing request logic directly in page components.
-  - [ ] Preserve calm, readable form UX and surface normalized backend errors as user-friendly field or form feedback.
-- [ ] Make the initial gated-app handoff work with the new session cookie (AC: 2)
-  - [ ] Update `frontend/src/proxy.ts` so protected routes still stay gated for anonymous visitors but do not block a newly authenticated user solely because Story 1.1 used a blanket redirect.
-  - [ ] Preserve the distinction that actual entitlement logic remains for later stories; this story should only establish local-authenticated access behavior.
-- [ ] Add verification coverage for the auth/session slice (AC: 1, 2, 3)
-  - [ ] Add or extend backend tests for successful registration, successful login, invalid credentials, and duplicate-email rejection.
-  - [ ] Run the available backend and frontend verification commands after implementation and record any unavoidable gaps.
+- [x] Implement backend registration and password-auth foundations (AC: 1, 3)
+  - [x] Extend the current auth persistence layer in `backend/src/kotobuddy_api/repositories/users.py` and related models so local accounts can be created and queried by email without bypassing service boundaries.
+  - [x] Add a maintained password-hashing path in `backend/src/kotobuddy_api/services/auth/password_auth.py` rather than writing custom crypto logic.
+  - [x] Implement the register endpoint in `backend/src/kotobuddy_api/api/v1/auth.py` using typed schemas and normalized API errors for duplicate email or invalid input cases.
+- [x] Implement server-managed login and logout sessions (AC: 2, 3)
+  - [x] Extend `backend/src/kotobuddy_api/repositories/sessions.py` and `backend/src/kotobuddy_api/services/auth/sessions.py` to create, hash, persist, and invalidate session records.
+  - [x] Update the login and logout endpoints in `backend/src/kotobuddy_api/api/v1/auth.py` so successful login sets the configured session cookie and logout clears it.
+  - [x] Keep cookie issuance aligned with `backend/src/kotobuddy_api/config/security.py` and settings-backed names and secure flags.
+- [x] Connect the frontend auth pages to the real local-account flow (AC: 1, 2, 3)
+  - [x] Replace the placeholder auth pages in `frontend/src/app/(auth)/register/page.tsx` and `frontend/src/app/(auth)/login/page.tsx` with real form interactions that submit to the backend.
+  - [x] Build the auth-specific API and type layer under `frontend/src/features/auth/` rather than placing request logic directly in page components.
+  - [x] Preserve calm, readable form UX and surface normalized backend errors as user-friendly field or form feedback.
+- [x] Make the initial gated-app handoff work with the new session cookie (AC: 2)
+  - [x] Update `frontend/src/proxy.ts` so protected routes still stay gated for anonymous visitors but do not block a newly authenticated user solely because Story 1.1 used a blanket redirect.
+  - [x] Preserve the distinction that actual entitlement logic remains for later stories; this story should only establish local-authenticated access behavior.
+- [x] Add verification coverage for the auth/session slice (AC: 1, 2, 3)
+  - [x] Add or extend backend tests for successful registration, successful login, invalid credentials, and duplicate-email rejection.
+  - [x] Run the available backend and frontend verification commands after implementation and record any unavoidable gaps.
 
 ## Dev Notes
 
@@ -192,15 +192,58 @@ GPT-5 Codex
 - `git log --oneline -5`
 - `git status --short`
 - `git rev-parse --short HEAD`
+- `./.venv/bin/pytest`
+- `./.venv/bin/python -m compileall src/kotobuddy_api`
+- `npm --prefix frontend run lint`
+- `npm --prefix frontend run build`
 
 ### Completion Notes List
 
-- Story 1.2 context was created after Story 1.1 reached `review`, so the auth story is grounded against the current public marketing baseline and the active protected-route proxy.
-- The repo already contains the auth route skeleton and backend auth placeholders, so the implementation should extend existing files instead of creating parallel auth modules.
-- Backend password hashing is not wired yet; the implementation must add a maintained hashing dependency rather than inventing its own crypto layer.
-- Alembic revision files have not been created yet, so auth persistence may be the first real schema migration in the project.
+- Implemented local account registration, login, logout, and authenticated `/me` foundations using backend-owned session cookies, hashed passwords, and hashed persisted session tokens.
+- Added the first schema migration for `users` and `sessions`, but did not assume a live Postgres hookup; the migration exists as tracked code until the database integration step applies it.
+- Replaced placeholder login and register surfaces with real auth forms, feature-scoped client API code, normalized error handling, and a cookie-aware protected-route proxy handoff.
+- Installed missing project dependencies so VS Code and local verification stop showing unresolved imports. Backend auth now uses `pwdlib[argon2]` and explicit `greenlet`; frontend packages were reinstalled.
+- Added workspace-level VS Code Python settings so backend imports resolve against `backend/.venv` and `backend/src` by default.
+- Verification completed with `./.venv/bin/pytest`, `./.venv/bin/python -m compileall src/kotobuddy_api`, `npm --prefix frontend run lint`, and `npm --prefix frontend run build`.
+- Browser-based manual verification was not run in this story.
 
 ### File List
 
+- .vscode/settings.json
+- .env.example
+- backend/migrations/versions/20260605_1818_create_auth_tables.py
+- backend/pyproject.toml
+- backend/src/kotobuddy_api/api/dependencies/auth.py
+- backend/src/kotobuddy_api/api/v1/auth.py
+- backend/src/kotobuddy_api/api/v1/me.py
+- backend/src/kotobuddy_api/config/security.py
+- backend/src/kotobuddy_api/config/settings.py
+- backend/src/kotobuddy_api/repositories/sessions.py
+- backend/src/kotobuddy_api/repositories/users.py
+- backend/src/kotobuddy_api/schemas/auth.py
+- backend/src/kotobuddy_api/services/auth/password_auth.py
+- backend/src/kotobuddy_api/services/auth/sessions.py
+- backend/src/kotobuddy_api/tests/unit/test_auth.py
+- backend/uv.lock
+- frontend/.env.example
+- frontend/src/app/(auth)/auth-shell.tsx
+- frontend/src/app/(auth)/login/page.tsx
+- frontend/src/app/(auth)/register/page.tsx
+- frontend/src/app/globals.css
+- frontend/src/features/auth/api/auth-client.ts
+- frontend/src/features/auth/components/local-auth-form.tsx
+- frontend/src/features/auth/types.ts
+- frontend/src/lib/api-client/errors.ts
+- frontend/src/lib/api-client/http-client.ts
+- frontend/src/lib/config/env.ts
+- frontend/src/lib/constants/routes.ts
+- frontend/src/proxy.ts
 - _bmad-output/implementation-artifacts/1-2-local-account-registration-and-secure-session-login.md
 - _bmad-output/implementation-artifacts/sprint-status.yaml
+
+### Change Log
+
+- Added backend local auth, session issuance, cookie handling, and `/me` lookup foundations.
+- Added the first auth migration and backend test coverage for register, login, invalid credentials, duplicate email rejection, and logout.
+- Replaced placeholder auth pages with real forms and feature-scoped frontend auth client code.
+- Updated environment samples and dependency locks to reflect the new auth/runtime requirements.
