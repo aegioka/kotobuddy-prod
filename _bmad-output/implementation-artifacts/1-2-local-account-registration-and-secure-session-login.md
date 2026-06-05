@@ -203,13 +203,11 @@ GPT-5 Codex
 - Added the first schema migration for `users` and `sessions`, but did not assume a live Postgres hookup; the migration exists as tracked code until the database integration step applies it.
 - Replaced placeholder login and register surfaces with real auth forms, feature-scoped client API code, normalized error handling, and a cookie-aware protected-route proxy handoff.
 - Installed missing project dependencies so VS Code and local verification stop showing unresolved imports. Backend auth now uses `pwdlib[argon2]` and explicit `greenlet`; frontend packages were reinstalled.
-- Added workspace-level VS Code Python settings so backend imports resolve against `backend/.venv` and `backend/src` by default.
 - Verification completed with `./.venv/bin/pytest`, `./.venv/bin/python -m compileall src/kotobuddy_api`, `npm --prefix frontend run lint`, and `npm --prefix frontend run build`.
 - Browser-based manual verification was not run in this story.
 
 ### File List
 
-- .vscode/settings.json
 - .env.example
 - backend/migrations/versions/20260605_1818_create_auth_tables.py
 - backend/pyproject.toml
