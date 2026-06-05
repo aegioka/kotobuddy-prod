@@ -1,3 +1,4 @@
+import { env } from "@/lib/config/env";
 import { httpClient } from "@/lib/api-client/http-client";
 
 import type {
@@ -36,4 +37,17 @@ export function completePasswordReset(payload: ResetPasswordRequest) {
     method: "POST",
     body: JSON.stringify(payload),
   });
+}
+
+export function buildGoogleSignInUrl({
+  entry,
+  redirectTo,
+}: {
+  entry: "login" | "register";
+  redirectTo?: string;
+}) {
+  const url = new URL(`${env.apiBaseUrl}/auth/google/start`);
+  url.searchParams.set("entry", entry);
+  url.searchParams.set("redirectTo", redirectTo || "/dashboard");
+  return url.toString();
 }

@@ -4,7 +4,7 @@ baseline_commit: d72151d
 
 # Story 1.4: Google OAuth sign-in with unified account sessions
 
-Status: ready-for-dev
+Status: review
 
 ## Story
 
@@ -19,25 +19,25 @@ so that I can access Kotobuddy without creating a separate password flow.
 
 ## Tasks / Subtasks
 
-- [ ] Add unified account persistence for Google identities (AC: 1, 2)
-  - [ ] Extend the backend auth data model with an OAuth-account record linked to the existing `users` table instead of creating a separate user system.
-  - [ ] Add repository methods for resolving a user by Google provider identity and linking a Google identity to an existing or newly created Kotobuddy account.
-  - [ ] Record the schema change as a migration artifact under `backend/migrations/versions/`.
-- [ ] Implement Google OAuth provider integration and backend flow (AC: 1, 2)
-  - [ ] Replace the current placeholders in `backend/src/kotobuddy_api/services/auth/oauth_google.py` and `backend/src/kotobuddy_api/integrations/oauth/google.py` with a real provider-boundary design for Google OAuth start, callback exchange, and profile extraction.
-  - [ ] Add auth endpoints in `backend/src/kotobuddy_api/api/v1/auth.py` for starting the Google flow and handling the callback result.
-  - [ ] Reuse the same backend-owned session issuance path from local auth so Google sign-in ends with the same HttpOnly cookie model.
-- [ ] Preserve unified account semantics and safe failure behavior (AC: 1, 2)
-  - [ ] Ensure a Google-authenticated user ends up in the same `users` model used by local accounts, with Google-only accounts still compatible with the current password-reset safety rules.
-  - [ ] Keep Google-specific logic inside the integration and auth-service boundaries rather than leaking it into generic route or session code.
-  - [ ] Return clear retry-safe errors for misconfiguration, callback failure, or provider rejection without exposing sensitive secrets or provider internals.
-- [ ] Connect the frontend auth surface to Google sign-in (AC: 1, 2)
-  - [ ] Add Google sign-in entry points to the current login and register surfaces without replacing the existing local-account forms.
-  - [ ] Add feature-scoped frontend auth client helpers for starting or completing the Google flow, keeping provider specifics out of page components.
-  - [ ] Preserve the calm, non-gimmicky auth UX and show a clear error state if Google sign-in cannot complete.
-- [ ] Add verification coverage for the OAuth slice (AC: 1, 2)
-  - [ ] Add backend tests for user creation/linking behavior, unified session issuance, and misconfiguration or callback failure handling.
-  - [ ] Run the available backend and frontend verification commands after implementation and record any unavoidable gaps.
+- [x] Add unified account persistence for Google identities (AC: 1, 2)
+  - [x] Extend the backend auth data model with an OAuth-account record linked to the existing `users` table instead of creating a separate user system.
+  - [x] Add repository methods for resolving a user by Google provider identity and linking a Google identity to an existing or newly created Kotobuddy account.
+  - [x] Record the schema change as a migration artifact under `backend/migrations/versions/`.
+- [x] Implement Google OAuth provider integration and backend flow (AC: 1, 2)
+  - [x] Replace the current placeholders in `backend/src/kotobuddy_api/services/auth/oauth_google.py` and `backend/src/kotobuddy_api/integrations/oauth/google.py` with a real provider-boundary design for Google OAuth start, callback exchange, and profile extraction.
+  - [x] Add auth endpoints in `backend/src/kotobuddy_api/api/v1/auth.py` for starting the Google flow and handling the callback result.
+  - [x] Reuse the same backend-owned session issuance path from local auth so Google sign-in ends with the same HttpOnly cookie model.
+- [x] Preserve unified account semantics and safe failure behavior (AC: 1, 2)
+  - [x] Ensure a Google-authenticated user ends up in the same `users` model used by local accounts, with Google-only accounts still compatible with the current password-reset safety rules.
+  - [x] Keep Google-specific logic inside the integration and auth-service boundaries rather than leaking it into generic route or session code.
+  - [x] Return clear retry-safe errors for misconfiguration, callback failure, or provider rejection without exposing sensitive secrets or provider internals.
+- [x] Connect the frontend auth surface to Google sign-in (AC: 1, 2)
+  - [x] Add Google sign-in entry points to the current login and register surfaces without replacing the existing local-account forms.
+  - [x] Add feature-scoped frontend auth client helpers for starting or completing the Google flow, keeping provider specifics out of page components.
+  - [x] Preserve the calm, non-gimmicky auth UX and show a clear error state if Google sign-in cannot complete.
+- [x] Add verification coverage for the OAuth slice (AC: 1, 2)
+  - [x] Add backend tests for user creation/linking behavior, unified session issuance, and misconfiguration or callback failure handling.
+  - [x] Run the available backend and frontend verification commands after implementation and record any unavoidable gaps.
 
 ## Dev Notes
 
@@ -176,11 +176,30 @@ GPT-5 Codex
 
 ### Completion Notes List
 
-- Story `1.4` context was created after local auth and password recovery were both implemented, so Google OAuth is now scoped as an extension of a real auth subsystem rather than a greenfield access flow.
-- The repo still lacks a concrete OAuth account model and real Google integration code, which makes the provider boundary and unified-account persistence the core implementation tasks.
-- The login and register pages are already live and should be extended with Google sign-in entry points rather than replaced.
+- Added a unified `oauth_accounts` persistence layer and migration so Google identities link into the existing `users` table rather than creating a parallel user system.
+- Implemented backend Google OAuth start/callback routes, signed state handling, provider-boundary token/profile exchange, and the same backend-owned session cookie flow used by local auth.
+- Extended the login and register forms with Google entry points and retry-safe OAuth error messaging while keeping email/password auth intact.
+- Explicitly declared `httpx` in the backend dependency set because the Google OAuth integration imports it directly.
+- Installed the frontend workspace dependencies so VS Code can resolve the Next.js auth-surface imports again.
+- Verification passed with `./.venv/bin/pytest`, `./.venv/bin/python -m compileall src/kotobuddy_api`, `npm --prefix frontend run lint`, and `npm --prefix frontend run build`.
 
 ### File List
 
 - _bmad-output/implementation-artifacts/1-4-google-oauth-sign-in-with-unified-account-sessions.md
 - _bmad-output/implementation-artifacts/sprint-status.yaml
+- backend/migrations/versions/20260605_1910_add_oauth_accounts.py
+- backend/pyproject.toml
+- backend/src/kotobuddy_api/api/v1/auth.py
+- backend/src/kotobuddy_api/db/models/__init__.py
+- backend/src/kotobuddy_api/db/models/oauth_account.py
+- backend/src/kotobuddy_api/integrations/oauth/google.py
+- backend/src/kotobuddy_api/repositories/oauth_accounts.py
+- backend/src/kotobuddy_api/repositories/users.py
+- backend/src/kotobuddy_api/services/auth/oauth_google.py
+- backend/src/kotobuddy_api/tests/unit/test_auth.py
+- backend/uv.lock
+- frontend/src/app/(auth)/login/page.tsx
+- frontend/src/app/(auth)/register/page.tsx
+- frontend/src/app/globals.css
+- frontend/src/features/auth/api/auth-client.ts
+- frontend/src/features/auth/components/local-auth-form.tsx

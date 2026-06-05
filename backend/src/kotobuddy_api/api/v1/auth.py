@@ -1,11 +1,19 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Request, Response, status
+from urllib.parse import urlencode
+
+from fastapi import APIRouter, Depends, Query, Request, Response, status
+from fastapi.responses import RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from kotobuddy_api.api.dependencies.db import db_session
 from kotobuddy_api.config.security import get_session_cookie_config
 from kotobuddy_api.config.settings import get_settings
+from kotobuddy_api.integrations.oauth.google import (
+    GoogleOAuthConfigurationError,
+    GoogleOAuthError,
+)
+from kotobuddy_api.repositories.oauth_accounts import OAuthAccountRepository
 from kotobuddy_api.repositories.sessions import SessionRepository
 from kotobuddy_api.repositories.users import UserRepository
 from kotobuddy_api.repositories.password_reset_tokens import PasswordResetTokenRepository
@@ -27,6 +35,12 @@ from kotobuddy_api.services.auth.password_auth import (
 from kotobuddy_api.services.auth.password_reset import (
     request_password_reset,
     reset_password,
+)
+from kotobuddy_api.services.auth.oauth_google import (
+    build_google_start_url,
+    handle_google_callback,
+    parse_oauth_state,
+    resolve_google_user,
 )
 from kotobuddy_api.services.auth.sessions import invalidate_session, issue_session
 
@@ -74,6 +88,27 @@ def build_auth_session_response(
         ),
         session_expires_at=session_expires_at,
     )
+
+
+def build_frontend_auth_redirect(
+    *,
+    entry: str,
+    settings,
+    oauth_error: str | None = None,
+    redirect_to: str | None = None,
+) -> str:
+    path = "/register" if entry == "register" else "/login"
+    query: dict[str, str] = {}
+    if oauth_error:
+        query["oauthError"] = oauth_error
+    if redirect_to:
+        query["redirectTo"] = redirect_to
+
+    base_url = settings.frontend_url.rstrip("/")
+    if not query:
+        return f"{base_url}{path}"
+
+    return f"{base_url}{path}?{urlencode(query)}"
 
 
 @router.post(
@@ -126,6 +161,96 @@ async def login(
         display_name=user.display_name,
         session_expires_at=issued_session.expires_at,
     )
+
+
+@router.get("/google/start")
+async def google_start(
+    request: Request,
+    entry: str = Query(default="login"),
+    redirect_to: str = Query(default="/dashboard", alias="redirectTo"),
+) -> RedirectResponse:
+    settings = get_settings()
+    try:
+        authorization_url = build_google_start_url(
+            redirect_uri=str(request.url_for("google_callback")),
+            entry=entry,
+            redirect_to=redirect_to,
+            settings=settings,
+        )
+    except GoogleOAuthConfigurationError:
+        error_redirect = build_frontend_auth_redirect(
+            entry=entry,
+            settings=settings,
+            oauth_error="google_unavailable",
+            redirect_to=redirect_to,
+        )
+        return RedirectResponse(url=error_redirect, status_code=status.HTTP_302_FOUND)
+
+    return RedirectResponse(url=authorization_url, status_code=status.HTTP_302_FOUND)
+
+
+@router.get("/google/callback", name="google_callback")
+async def google_callback(
+    request: Request,
+    code: str | None = None,
+    state: str | None = None,
+    error: str | None = None,
+    session: AsyncSession = Depends(db_session),
+) -> RedirectResponse:
+    settings = get_settings()
+    parsed_state = parse_oauth_state(state or "", settings=settings)
+    fallback_entry = parsed_state.entry if parsed_state else "login"
+    fallback_redirect_to = parsed_state.redirect_to if parsed_state else "/dashboard"
+    if error:
+        failure_redirect = build_frontend_auth_redirect(
+            entry=fallback_entry,
+            settings=settings,
+            oauth_error="google_sign_in_failed",
+            redirect_to=fallback_redirect_to,
+        )
+        return RedirectResponse(url=failure_redirect, status_code=status.HTTP_302_FOUND)
+
+    try:
+        callback = await handle_google_callback(
+            code=code,
+            state=state,
+            redirect_uri=str(request.url_for("google_callback")),
+            settings=settings,
+        )
+        user = await resolve_google_user(
+            UserRepository(session),
+            OAuthAccountRepository(session),
+            profile=callback.profile,
+        )
+        issued_session = await issue_session(
+            SessionRepository(session),
+            user_id=user.id,
+            settings=settings,
+        )
+        await session.commit()
+    except GoogleOAuthConfigurationError:
+        failure_redirect = build_frontend_auth_redirect(
+            entry=fallback_entry,
+            settings=settings,
+            oauth_error="google_unavailable",
+            redirect_to=fallback_redirect_to,
+        )
+        return RedirectResponse(url=failure_redirect, status_code=status.HTTP_302_FOUND)
+    except GoogleOAuthError:
+        failure_redirect = build_frontend_auth_redirect(
+            entry=fallback_entry,
+            settings=settings,
+            oauth_error="google_sign_in_failed",
+            redirect_to=fallback_redirect_to,
+        )
+        return RedirectResponse(url=failure_redirect, status_code=status.HTTP_302_FOUND)
+
+    redirect_response = RedirectResponse(
+        url=f"{settings.frontend_url.rstrip('/')}{callback.redirect_to}",
+        status_code=status.HTTP_302_FOUND,
+    )
+    set_session_cookie(redirect_response, token=issued_session.token)
+    return redirect_response
 
 
 @router.post("/logout", response_model=LogoutResponse)

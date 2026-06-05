@@ -4,7 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState, useTransition } from "react";
 
-import { loginLocalAccount, registerLocalAccount } from "@/features/auth/api/auth-client";
+import {
+  buildGoogleSignInUrl,
+  loginLocalAccount,
+  registerLocalAccount,
+} from "@/features/auth/api/auth-client";
 import { ApiClientError } from "@/lib/api-client/errors";
 import { routes } from "@/lib/constants/routes";
 
@@ -13,6 +17,7 @@ type AuthMode = "login" | "register";
 type LocalAuthFormProps = {
   mode: AuthMode;
   redirectTo?: string;
+  oauthError?: string;
 };
 
 type FieldErrors = {
@@ -84,9 +89,32 @@ function getFieldErrors(error: ApiClientError): FieldErrors {
   return fieldErrors;
 }
 
+function buildAuthRoute(baseRoute: string, redirectTo: string) {
+  const searchParams = new URLSearchParams();
+  if (redirectTo && redirectTo !== routes.dashboard) {
+    searchParams.set("redirectTo", redirectTo);
+  }
+
+  const query = searchParams.toString();
+  return query ? `${baseRoute}?${query}` : baseRoute;
+}
+
+function getOauthErrorMessage(oauthError: string | undefined) {
+  if (oauthError === "google_unavailable") {
+    return "Google sign-in is not available yet. Please use email and password for now.";
+  }
+
+  if (oauthError === "google_sign_in_failed") {
+    return "Google sign-in could not be completed. Please try again or use email and password.";
+  }
+
+  return null;
+}
+
 export function LocalAuthForm({
   mode,
   redirectTo = routes.dashboard,
+  oauthError,
 }: LocalAuthFormProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -99,6 +127,9 @@ export function LocalAuthForm({
   });
 
   const copy = modeCopy[mode];
+  const oauthErrorMessage = getOauthErrorMessage(oauthError);
+  const alternateAuthHref = buildAuthRoute(copy.footerHref, redirectTo);
+  const googleSignInUrl = buildGoogleSignInUrl({ entry: mode, redirectTo });
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -140,6 +171,14 @@ export function LocalAuthForm({
 
   return (
     <form className="auth-form" onSubmit={handleSubmit}>
+      <a className="auth-provider-button" href={googleSignInUrl}>
+        Continue with Google
+      </a>
+
+      <div aria-hidden="true" className="auth-divider">
+        <span>or use your email</span>
+      </div>
+
       {mode === "register" ? (
         <label className="auth-field" htmlFor="display-name">
           <span className="auth-field__label">Display name</span>
@@ -207,7 +246,9 @@ export function LocalAuthForm({
         ) : null}
       </label>
 
-      {formError ? <p className="auth-form__error">{formError}</p> : null}
+      {formError ?? oauthErrorMessage ? (
+        <p className="auth-form__error">{formError ?? oauthErrorMessage}</p>
+      ) : null}
 
       <button className="auth-submit" disabled={isPending} type="submit">
         {isPending ? "Working..." : copy.submitLabel}
@@ -216,10 +257,10 @@ export function LocalAuthForm({
       <div className="auth-form__footer">
         <p className="auth-form__prompt">
           {copy.footerPrompt}{" "}
-          <Link href={copy.footerHref}>{copy.footerLabel}</Link>
+          <Link href={alternateAuthHref}>{copy.footerLabel}</Link>
         </p>
         {mode === "login" ? (
-          <Link href={routes.forgotPassword}>Forgot your password?</Link>
+          <Link href={buildAuthRoute(routes.forgotPassword, redirectTo)}>Forgot your password?</Link>
         ) : null}
       </div>
     </form>

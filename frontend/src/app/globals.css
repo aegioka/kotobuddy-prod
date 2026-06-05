@@ -399,6 +399,43 @@ input {
   margin-top: 1.5rem;
 }
 
+.auth-provider-button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0.9rem 1.25rem;
+  border: 1px solid var(--border-hairline);
+  background: rgba(255, 255, 255, 0.62);
+  color: var(--ink-primary);
+  transition:
+    transform 140ms ease,
+    border-color 140ms ease,
+    background 140ms ease;
+}
+
+.auth-provider-button:hover {
+  transform: translateY(-1px);
+  border-color: var(--primary);
+  background: rgba(255, 255, 255, 0.82);
+}
+
+.auth-divider {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  height: 1px;
+  background: var(--border-hairline);
+}
+
 .auth-field {
   display: grid;
   gap: 0.4rem;

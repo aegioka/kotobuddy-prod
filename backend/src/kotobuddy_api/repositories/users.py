@@ -26,6 +26,19 @@ class UserRepository:
         password_hash: str,
         display_name: str | None,
     ) -> User:
+        return await self.create_user(
+            email=email,
+            password_hash=password_hash,
+            display_name=display_name,
+        )
+
+    async def create_user(
+        self,
+        *,
+        email: str,
+        password_hash: str | None,
+        display_name: str | None,
+    ) -> User:
         user = User(
             id=str(uuid4()),
             email=email,
