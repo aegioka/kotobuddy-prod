@@ -1,15 +1,22 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
+
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
+from sqlalchemy import select
 
 from kotobuddy_api.api.dependencies.db import db_session
 from kotobuddy_api.db import models  # noqa: F401
 from kotobuddy_api.db.base import Base
+from kotobuddy_api.db.models.password_reset_token import PasswordResetToken
+from kotobuddy_api.db.models.user import User
+from kotobuddy_api.integrations.email.sender import EmailDeliveryResult
 from kotobuddy_api.main import app
+from kotobuddy_api.services.auth import password_reset as password_reset_service
 
 
 @pytest_asyncio.fixture
@@ -29,6 +36,7 @@ async def client() -> AsyncClient:
             yield session
 
     app.dependency_overrides[db_session] = override_db_session
+    app.state.test_session_factory = session_factory
 
     async with AsyncClient(
         transport=ASGITransport(app=app),
@@ -37,7 +45,22 @@ async def client() -> AsyncClient:
         yield test_client
 
     app.dependency_overrides.clear()
+    delattr(app.state, "test_session_factory")
     await engine.dispose()
+
+
+async def create_google_only_user(email: str) -> None:
+    session_factory = app.state.test_session_factory
+    async with session_factory() as session:
+        session.add(
+            User(
+                id="google-only-user",
+                email=email,
+                password_hash=None,
+                display_name="Google Only",
+            )
+        )
+        await session.commit()
 
 
 @pytest.mark.asyncio
@@ -136,3 +159,187 @@ async def test_logout_clears_cookie(client: AsyncClient) -> None:
     assert response.status_code == 200
     assert response.json()["status"] == "logged_out"
     assert "kotobuddy_session=" in response.headers["set-cookie"]
+
+
+@pytest.mark.asyncio
+async def test_forgot_password_prepares_reset_email_for_local_account(
+    client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    deliveries: list[tuple[str, str]] = []
+
+    async def capture_reset_email(payload):
+        deliveries.append((payload.recipient_email, payload.reset_link))
+        return EmailDeliveryResult()
+
+    monkeypatch.setattr(
+        password_reset_service.email_sender,
+        "send_password_reset_email",
+        capture_reset_email,
+    )
+
+    await client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "reader@example.com",
+            "password": "very-secret-pass",
+            "displayName": "Reader",
+        },
+    )
+
+    response = await client.post(
+        "/api/v1/auth/forgot-password",
+        json={"email": "reader@example.com"},
+    )
+
+    assert response.status_code == 202
+    assert response.json()["status"] == "reset_requested"
+    assert len(deliveries) == 1
+    recipient_email, reset_link = deliveries[0]
+    assert recipient_email == "reader@example.com"
+    assert reset_link.startswith("http://localhost:3000/reset-password?token=")
+
+
+@pytest.mark.asyncio
+async def test_reset_password_replaces_hash_and_invalidates_token(
+    client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    deliveries: list[str] = []
+
+    async def capture_reset_email(payload):
+        deliveries.append(payload.reset_link)
+        return EmailDeliveryResult()
+
+    monkeypatch.setattr(
+        password_reset_service.email_sender,
+        "send_password_reset_email",
+        capture_reset_email,
+    )
+
+    await client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "reader@example.com",
+            "password": "very-secret-pass",
+            "displayName": "Reader",
+        },
+    )
+    await client.post("/api/v1/auth/forgot-password", json={"email": "reader@example.com"})
+
+    token = deliveries[0].split("token=", maxsplit=1)[1]
+    reset_response = await client.post(
+        "/api/v1/auth/reset-password",
+        json={
+            "token": token,
+            "password": "new-secret-pass",
+        },
+    )
+
+    assert reset_response.status_code == 200
+    assert reset_response.json()["status"] == "password_reset"
+
+    login_response = await client.post(
+        "/api/v1/auth/login",
+        json={"email": "reader@example.com", "password": "new-secret-pass"},
+    )
+    assert login_response.status_code == 200
+
+    reused_response = await client.post(
+        "/api/v1/auth/reset-password",
+        json={
+            "token": token,
+            "password": "another-secret-pass",
+        },
+    )
+    assert reused_response.status_code == 400
+    assert reused_response.json()["code"] == "invalid_reset_token"
+
+
+@pytest.mark.asyncio
+async def test_reset_password_rejects_expired_token(
+    client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    deliveries: list[str] = []
+
+    async def capture_reset_email(payload):
+        deliveries.append(payload.reset_link)
+        return EmailDeliveryResult()
+
+    monkeypatch.setattr(
+        password_reset_service.email_sender,
+        "send_password_reset_email",
+        capture_reset_email,
+    )
+
+    await client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "reader@example.com",
+            "password": "very-secret-pass",
+            "displayName": "Reader",
+        },
+    )
+    await client.post("/api/v1/auth/forgot-password", json={"email": "reader@example.com"})
+
+    session_factory = app.state.test_session_factory
+    async with session_factory() as session:
+        token = (
+            await session.execute(select(PasswordResetToken))
+        ).scalar_one()
+        token.expires_at = datetime.now(UTC) - timedelta(minutes=1)
+        await session.commit()
+
+    reset_response = await client.post(
+        "/api/v1/auth/reset-password",
+        json={
+            "token": deliveries[0].split("token=", maxsplit=1)[1],
+            "password": "new-secret-pass",
+        },
+    )
+
+    assert reset_response.status_code == 400
+    assert reset_response.json()["code"] == "invalid_reset_token"
+
+
+@pytest.mark.asyncio
+async def test_forgot_password_is_safe_for_google_only_account(
+    client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    deliveries: list[str] = []
+
+    async def capture_reset_email(payload):
+        deliveries.append(payload.reset_link)
+        return EmailDeliveryResult()
+
+    monkeypatch.setattr(
+        password_reset_service.email_sender,
+        "send_password_reset_email",
+        capture_reset_email,
+    )
+    await create_google_only_user("google-only@example.com")
+
+    response = await client.post(
+        "/api/v1/auth/forgot-password",
+        json={"email": "google-only@example.com"},
+    )
+
+    assert response.status_code == 202
+    assert response.json()["status"] == "reset_requested"
+    assert deliveries == []
+
+
+@pytest.mark.asyncio
+async def test_reset_password_is_safe_for_unknown_token(client: AsyncClient) -> None:
+    response = await client.post(
+        "/api/v1/auth/reset-password",
+        json={
+            "token": "not-a-real-token-value.but-long-enough.segment",
+            "password": "new-secret-pass",
+        },
+    )
+
+    assert response.status_code == 400
+    assert response.json()["code"] == "invalid_reset_token"

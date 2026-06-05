@@ -4,7 +4,7 @@ baseline_commit: 47f6f83
 
 # Story 1.3: Password reset for local accounts
 
-Status: ready-for-dev
+Status: review
 
 ## Story
 
@@ -20,25 +20,25 @@ so that I can regain access if I forget my credentials.
 
 ## Tasks / Subtasks
 
-- [ ] Add password-reset persistence and token lifecycle support (AC: 1, 2, 3)
-  - [ ] Extend the backend data model and first auth schema set with a reset-token record that supports single-use, expiry, and association to a local account.
-  - [ ] Add the required repository methods for creating, resolving, consuming, and invalidating reset tokens without leaking persistence logic into route handlers.
-  - [ ] Record this schema change as a migration artifact under `backend/migrations/versions/` rather than inventing tables ad hoc at runtime.
-- [ ] Implement backend forgot-password and reset-password services (AC: 1, 2, 3)
-  - [ ] Replace the placeholder `backend/src/kotobuddy_api/services/auth/password_reset.py` with real token issue and verification logic that uses signed, time-limited, single-use semantics.
-  - [ ] Add typed request and response schemas for the forgot-password and reset-password API surfaces in `backend/src/kotobuddy_api/schemas/auth.py`.
-  - [ ] Add API endpoints in `backend/src/kotobuddy_api/api/v1/auth.py` for requesting a reset and completing a reset using normalized error behavior.
-- [ ] Prepare the email-delivery integration boundary without assuming live provider provisioning yet (AC: 1, 3)
-  - [ ] Evolve `backend/src/kotobuddy_api/integrations/email/sender.py` from a placeholder into a provider boundary that can accept reset-email payloads.
-  - [ ] Keep the story compatible with the current project reality that a concrete live email provider may not be configured yet; the implementation should be prepared to hand off the token/link to the integration boundary rather than hardcode delivery logic into services.
-  - [ ] Preserve safe response behavior so forgot-password does not reveal whether an email belongs to a local, Google-only, or nonexistent account.
-- [ ] Connect the frontend forgot/reset pages to the backend flow (AC: 1, 2, 3)
-  - [ ] Replace the placeholder `frontend/src/app/(auth)/forgot-password/page.tsx` and `frontend/src/app/(auth)/reset-password/page.tsx` surfaces with real forms and calm success/error states.
-  - [ ] Add feature-scoped frontend auth client methods and types for requesting a reset and submitting a new password rather than placing request logic directly in page components.
-  - [ ] Preserve the existing reading-first auth tone and avoid sensitive account-state leaks in user-facing copy.
-- [ ] Add verification coverage for password reset behavior (AC: 1, 2, 3)
-  - [ ] Add backend tests for successful reset request preparation, successful password replacement, token invalidation after use, expired token rejection, and safe handling of unsupported account states.
-  - [ ] Run the available backend and frontend verification commands after implementation and record any unavoidable gaps.
+- [x] Add password-reset persistence and token lifecycle support (AC: 1, 2, 3)
+  - [x] Extend the backend data model and first auth schema set with a reset-token record that supports single-use, expiry, and association to a local account.
+  - [x] Add the required repository methods for creating, resolving, consuming, and invalidating reset tokens without leaking persistence logic into route handlers.
+  - [x] Record this schema change as a migration artifact under `backend/migrations/versions/` rather than inventing tables ad hoc at runtime.
+- [x] Implement backend forgot-password and reset-password services (AC: 1, 2, 3)
+  - [x] Replace the placeholder `backend/src/kotobuddy_api/services/auth/password_reset.py` with real token issue and verification logic that uses signed, time-limited, single-use semantics.
+  - [x] Add typed request and response schemas for the forgot-password and reset-password API surfaces in `backend/src/kotobuddy_api/schemas/auth.py`.
+  - [x] Add API endpoints in `backend/src/kotobuddy_api/api/v1/auth.py` for requesting a reset and completing a reset using normalized error behavior.
+- [x] Prepare the email-delivery integration boundary without assuming live provider provisioning yet (AC: 1, 3)
+  - [x] Evolve `backend/src/kotobuddy_api/integrations/email/sender.py` from a placeholder into a provider boundary that can accept reset-email payloads.
+  - [x] Keep the story compatible with the current project reality that a concrete live email provider may not be configured yet; the implementation should be prepared to hand off the token/link to the integration boundary rather than hardcode delivery logic into services.
+  - [x] Preserve safe response behavior so forgot-password does not reveal whether an email belongs to a local, Google-only, or nonexistent account.
+- [x] Connect the frontend forgot/reset pages to the backend flow (AC: 1, 2, 3)
+  - [x] Replace the placeholder `frontend/src/app/(auth)/forgot-password/page.tsx` and `frontend/src/app/(auth)/reset-password/page.tsx` surfaces with real forms and calm success/error states.
+  - [x] Add feature-scoped frontend auth client methods and types for requesting a reset and submitting a new password rather than placing request logic directly in page components.
+  - [x] Preserve the existing reading-first auth tone and avoid sensitive account-state leaks in user-facing copy.
+- [x] Add verification coverage for password reset behavior (AC: 1, 2, 3)
+  - [x] Add backend tests for successful reset request preparation, successful password replacement, token invalidation after use, expired token rejection, and safe handling of unsupported account states.
+  - [x] Run the available backend and frontend verification commands after implementation and record any unavoidable gaps.
 
 ## Dev Notes
 
@@ -182,14 +182,50 @@ GPT-5 Codex
 - `git log --oneline -5`
 - `git status --short`
 - `git rev-parse --short HEAD`
+- `./.venv/bin/pytest`
+- `./.venv/bin/python -m compileall src/kotobuddy_api`
+- `npm --prefix frontend run lint`
+- `npm --prefix frontend run build`
 
 ### Completion Notes List
 
-- Story `1.3` context was created after Story `1.2` landed local auth, so the password recovery work is now scoped as an extension of a real existing auth system rather than a theoretical design.
-- The current repo still lacks a concrete live email provider, so this story is intentionally framed around a provider boundary and safe handoff instead of assuming production credentials already exist.
-- The forgot-password and reset-password frontend pages are still placeholders, making them the main UI gap for this story.
+- Added a dedicated password reset token model, migration, repository, and service layer with signed, time-limited, single-use token semantics tied to local accounts.
+- Extended the auth API with safe forgot-password and reset-password endpoints that preserve non-enumerating forgot-password responses while allowing valid token redemption to replace the local password hash.
+- Replaced the forgot-password and reset-password placeholders with real frontend forms, success states, and feature-scoped auth client methods that match the new backend flow.
+- Prepared the email integration boundary with a typed reset-email payload and async send function without assuming a live provider account is already wired.
+- Added backend coverage for happy-path reset, invalidation after use, expired token handling, and safe Google-only account behavior.
+- Verification completed with `./.venv/bin/pytest`, `./.venv/bin/python -m compileall src/kotobuddy_api`, `npm --prefix frontend run lint`, and `npm --prefix frontend run build`.
+- Browser-based manual verification was not run in this story.
 
 ### File List
 
+- .env.example
+- backend/.env.example
+- backend/migrations/versions/20260605_1848_add_password_reset_tokens.py
+- backend/src/kotobuddy_api/api/v1/auth.py
+- backend/src/kotobuddy_api/config/settings.py
+- backend/src/kotobuddy_api/db/models/__init__.py
+- backend/src/kotobuddy_api/db/models/password_reset_token.py
+- backend/src/kotobuddy_api/integrations/email/sender.py
+- backend/src/kotobuddy_api/repositories/password_reset_tokens.py
+- backend/src/kotobuddy_api/repositories/sessions.py
+- backend/src/kotobuddy_api/repositories/users.py
+- backend/src/kotobuddy_api/schemas/auth.py
+- backend/src/kotobuddy_api/services/auth/password_reset.py
+- backend/src/kotobuddy_api/tests/unit/test_auth.py
+- frontend/src/app/(auth)/forgot-password/page.tsx
+- frontend/src/app/(auth)/reset-password/page.tsx
+- frontend/src/app/globals.css
+- frontend/src/features/auth/api/auth-client.ts
+- frontend/src/features/auth/components/forgot-password-form.tsx
+- frontend/src/features/auth/components/reset-password-form.tsx
+- frontend/src/features/auth/types.ts
+- frontend/src/lib/constants/routes.ts
 - _bmad-output/implementation-artifacts/1-3-password-reset-for-local-accounts.md
 - _bmad-output/implementation-artifacts/sprint-status.yaml
+
+### Change Log
+
+- Added backend password reset token persistence, migration history, reset services, and auth endpoints.
+- Added a typed email integration boundary for password reset delivery preparation without assuming a live provider hookup.
+- Replaced placeholder forgot/reset frontend pages with real recovery forms and auth client methods.

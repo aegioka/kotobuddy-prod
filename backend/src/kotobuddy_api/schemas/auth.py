@@ -37,6 +37,23 @@ class LoginRequest(AuthSchemaModel):
     password: str = Field(min_length=8, max_length=128)
 
 
+class ForgotPasswordRequest(AuthSchemaModel):
+    email: EmailStr
+
+
+class ForgotPasswordResponse(AuthSchemaModel):
+    status: str = "reset_requested"
+
+
+class ResetPasswordRequest(AuthSchemaModel):
+    token: str = Field(min_length=20, max_length=512)
+    password: str = Field(min_length=8, max_length=128)
+
+
+class ResetPasswordResponse(AuthSchemaModel):
+    status: str = "password_reset"
+
+
 class AuthUserResponse(AuthSchemaModel):
     id: str
     email: EmailStr

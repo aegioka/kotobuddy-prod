@@ -35,3 +35,12 @@ class UserRepository:
         self.session.add(user)
         await self.session.flush()
         return user
+
+    async def update_password_hash(
+        self,
+        user: User,
+        *,
+        password_hash: str,
+    ) -> None:
+        user.password_hash = password_hash
+        await self.session.flush()

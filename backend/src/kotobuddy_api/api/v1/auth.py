@@ -8,16 +8,25 @@ from kotobuddy_api.config.security import get_session_cookie_config
 from kotobuddy_api.config.settings import get_settings
 from kotobuddy_api.repositories.sessions import SessionRepository
 from kotobuddy_api.repositories.users import UserRepository
+from kotobuddy_api.repositories.password_reset_tokens import PasswordResetTokenRepository
 from kotobuddy_api.schemas.auth import (
     AuthSessionResponse,
     AuthUserResponse,
+    ForgotPasswordRequest,
+    ForgotPasswordResponse,
     LoginRequest,
     LogoutResponse,
     RegisterRequest,
+    ResetPasswordRequest,
+    ResetPasswordResponse,
 )
 from kotobuddy_api.services.auth.password_auth import (
     authenticate_local_account,
     register_local_account,
+)
+from kotobuddy_api.services.auth.password_reset import (
+    request_password_reset,
+    reset_password,
 )
 from kotobuddy_api.services.auth.sessions import invalidate_session, issue_session
 
@@ -138,3 +147,40 @@ async def logout(
 
     clear_session_cookie(response)
     return LogoutResponse()
+
+
+@router.post(
+    "/forgot-password",
+    response_model=ForgotPasswordResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def forgot_password(
+    payload: ForgotPasswordRequest,
+    session: AsyncSession = Depends(db_session),
+) -> ForgotPasswordResponse:
+    settings = get_settings()
+    await request_password_reset(
+        UserRepository(session),
+        PasswordResetTokenRepository(session),
+        payload=payload,
+        settings=settings,
+    )
+    await session.commit()
+    return ForgotPasswordResponse()
+
+
+@router.post("/reset-password", response_model=ResetPasswordResponse)
+async def complete_password_reset(
+    payload: ResetPasswordRequest,
+    session: AsyncSession = Depends(db_session),
+) -> ResetPasswordResponse:
+    settings = get_settings()
+    await reset_password(
+        UserRepository(session),
+        PasswordResetTokenRepository(session),
+        SessionRepository(session),
+        payload=payload,
+        settings=settings,
+    )
+    await session.commit()
+    return ResetPasswordResponse()

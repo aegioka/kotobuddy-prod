@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     session_secret: str = "change-me"
     session_cookie_name: str = "kotobuddy_session"
     session_ttl_hours: int = 720
+    password_reset_ttl_minutes: int = 30
     secure_cookies: bool = False
     google_client_id: str | None = None
     google_client_secret: str | None = None
