@@ -368,6 +368,44 @@ input {
   font-weight: 600;
 }
 
+.dashboard-gate {
+  display: grid;
+  gap: 0.9rem;
+  margin-top: 1.5rem;
+  max-width: 42rem;
+  padding: 1.5rem;
+  background: rgba(255, 252, 246, 0.86);
+  border: 1px solid rgba(215, 205, 191, 0.9);
+  border-radius: 24px;
+  box-shadow: var(--shadow-soft);
+}
+
+.dashboard-gate__eyebrow {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.dashboard-gate__title {
+  margin: 0;
+  font-size: clamp(2rem, 4vw, 3rem);
+  line-height: 1.02;
+}
+
+.dashboard-gate__body {
+  margin: 0;
+  color: var(--ink-secondary);
+}
+
+.dashboard-gate__actions {
+  display: flex;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
 .auth-shell {
   min-height: 100vh;
   display: grid;

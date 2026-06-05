@@ -1,6 +1,25 @@
-from pydantic import BaseModel
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict
 
 
-class BillingStatusResponse(BaseModel):
-    has_active_subscription: bool
-    plan_name: str | None = None
+def to_camel(value: str) -> str:
+    first, *rest = value.split("_")
+    return first + "".join(part.capitalize() for part in rest)
+
+
+class BillingSchemaModel(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+        alias_generator=to_camel,
+    )
+
+
+class BillingStatusResponse(BillingSchemaModel):
+    status: Literal["inactive", "trialing", "active", "past_due", "canceled", "expired"]
+    current_period_ends_at: datetime | None
+    can_start_trial: bool
+    is_entitled: bool

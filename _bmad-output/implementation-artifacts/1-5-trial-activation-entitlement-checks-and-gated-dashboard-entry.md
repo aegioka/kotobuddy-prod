@@ -4,7 +4,7 @@ baseline_commit: efe257f
 
 # Story 1.5: Trial activation, entitlement checks, and gated dashboard entry
 
-Status: ready-for-dev
+Status: review
 
 ## Story
 
@@ -20,26 +20,26 @@ so that only active subscribers or trial users can use the study surfaces.
 
 ## Tasks / Subtasks
 
-- [ ] Add durable subscription and entitlement persistence (AC: 1, 2, 3)
-  - [ ] Replace the current subscription placeholders with a real subscription record linked to the existing `users` model.
-  - [ ] Add repository methods for loading, creating, and updating the local subscription state needed for trialing, active, past-due, canceled, and expired access checks.
-  - [ ] Record the schema change as a migration artifact under `backend/migrations/versions/`.
-- [ ] Implement trial activation and entitlement evaluation in the backend (AC: 1, 2, 3)
-  - [ ] Add a backend-owned trial-start flow that activates the v1 seven-day trial for an authenticated user without depending on Stripe checkout yet.
-  - [ ] Replace the current `require_active_entitlement` placeholder with a real dependency or service-backed entitlement check layered on top of the existing auth requirement.
-  - [ ] Expose a billing or entitlement status endpoint under `/api/v1` that returns the current trial/subscription state for the signed-in user.
-- [ ] Apply entitlement gating across app entry surfaces (AC: 1, 2, 3)
-  - [ ] Update protected backend endpoints needed for app entry so authenticated-but-inactive users are denied with normalized API errors rather than raw framework errors.
-  - [ ] Replace the current frontend cookie-only proxy gate with a flow that respects actual backend entitlement state for Dashboard and protected app surfaces.
-  - [ ] Route inactive users toward a subscription-required or trial-start recovery path instead of dropping them into protected study screens.
-- [ ] Build the first post-login trial activation and gated dashboard UX (AC: 1, 2)
-  - [ ] Add the frontend action that lets an authenticated user start the seven-day trial once and proceed into the real app.
-  - [ ] Update Dashboard entry behavior so trialing or active users can proceed while inactive users see clear, respectful gating copy.
-  - [ ] Preserve the calm SaaS tone from the UX spec and avoid manipulative lock-screen behavior.
-- [ ] Add verification coverage for access-state correctness (AC: 1, 2, 3)
-  - [ ] Add backend tests for trial activation, active entitlement checks, inactive denial, and status-shape correctness.
-  - [ ] Add frontend or integration-level verification for the protected-route behavior and post-login recovery path where practical.
-  - [ ] Run the available verification commands after implementation and record any unavoidable gaps.
+- [x] Add durable subscription and entitlement persistence (AC: 1, 2, 3)
+  - [x] Replace the current subscription placeholders with a real subscription record linked to the existing `users` model.
+  - [x] Add repository methods for loading, creating, and updating the local subscription state needed for trialing, active, past-due, canceled, and expired access checks.
+  - [x] Record the schema change as a migration artifact under `backend/migrations/versions/`.
+- [x] Implement trial activation and entitlement evaluation in the backend (AC: 1, 2, 3)
+  - [x] Add a backend-owned trial-start flow that activates the v1 seven-day trial for an authenticated user without depending on Stripe checkout yet.
+  - [x] Replace the current `require_active_entitlement` placeholder with a real dependency or service-backed entitlement check layered on top of the existing auth requirement.
+  - [x] Expose a billing or entitlement status endpoint under `/api/v1` that returns the current trial/subscription state for the signed-in user.
+- [x] Apply entitlement gating across app entry surfaces (AC: 1, 2, 3)
+  - [x] Update protected backend endpoints needed for app entry so authenticated-but-inactive users are denied with normalized API errors rather than raw framework errors.
+  - [x] Replace the current frontend cookie-only proxy gate with a flow that respects actual backend entitlement state for Dashboard and protected app surfaces.
+  - [x] Route inactive users toward a subscription-required or trial-start recovery path instead of dropping them into protected study screens.
+- [x] Build the first post-login trial activation and gated dashboard UX (AC: 1, 2)
+  - [x] Add the frontend action that lets an authenticated user start the seven-day trial once and proceed into the real app.
+  - [x] Update Dashboard entry behavior so trialing or active users can proceed while inactive users see clear, respectful gating copy.
+  - [x] Preserve the calm SaaS tone from the UX spec and avoid manipulative lock-screen behavior.
+- [x] Add verification coverage for access-state correctness (AC: 1, 2, 3)
+  - [x] Add backend tests for trial activation, active entitlement checks, inactive denial, and status-shape correctness.
+  - [x] Add frontend or integration-level verification for the protected-route behavior and post-login recovery path where practical.
+  - [x] Run the available verification commands after implementation and record any unavoidable gaps.
 
 ## Dev Notes
 
@@ -175,11 +175,40 @@ GPT-5 Codex
 
 ### Completion Notes List
 
-- Story `1.5` context was created after email/password auth, password recovery, and Google OAuth were all implemented, so entitlement work can assume a real unified authentication base.
-- The current repo still lacks durable subscription storage and real entitlement evaluation, making backend truth and protected-route behavior the core implementation tasks.
-- The current frontend proxy only checks for a session cookie, which is not sufficient for the PRD’s “signup plus trial start” gating model and should be replaced or augmented here.
+- Added a durable local `subscriptions` model and migration, plus repository and billing-service logic for one-time seven-day trial activation and entitlement snapshots.
+- Replaced the billing placeholders with real `/api/v1/billing/status` and `/api/v1/billing/trial/start` flows, and switched study-domain backend routes to use a real entitlement dependency instead of a stub.
+- Updated the frontend proxy so cookie presence is no longer enough for study-route access; inactive signed-in users are redirected back to Dashboard with a recovery path instead.
+- Reworked Dashboard and Billing settings into entitlement-aware entry surfaces that let signed-in inactive users start their trial without faking the Stripe lifecycle early.
+- Backend verification surfaced a pre-existing auth bug around naive versus aware session-expiry datetimes under SQLite tests; that was fixed centrally in the session service and entitlement expiry handling.
+- Frontend packages and backend Python dependencies are installed locally and imported successfully in the current dev environment. If VS Code still shows unresolved backend imports, the remaining issue is editor interpreter selection rather than missing packages in the repo environment.
+- Verification passed with `./.venv/bin/pytest`, `./.venv/bin/python -m compileall src/kotobuddy_api`, `npm --prefix frontend run lint`, and `npm --prefix frontend run build`.
 
 ### File List
 
 - _bmad-output/implementation-artifacts/1-5-trial-activation-entitlement-checks-and-gated-dashboard-entry.md
 - _bmad-output/implementation-artifacts/sprint-status.yaml
+- backend/migrations/versions/20260605_2005_add_subscriptions.py
+- backend/src/kotobuddy_api/api/dependencies/billing.py
+- backend/src/kotobuddy_api/api/v1/billing.py
+- backend/src/kotobuddy_api/api/v1/cards.py
+- backend/src/kotobuddy_api/api/v1/folders.py
+- backend/src/kotobuddy_api/api/v1/languages.py
+- backend/src/kotobuddy_api/api/v1/reader.py
+- backend/src/kotobuddy_api/api/v1/reviews.py
+- backend/src/kotobuddy_api/api/v1/texts.py
+- backend/src/kotobuddy_api/db/models/__init__.py
+- backend/src/kotobuddy_api/db/models/subscription.py
+- backend/src/kotobuddy_api/repositories/subscriptions.py
+- backend/src/kotobuddy_api/schemas/billing.py
+- backend/src/kotobuddy_api/services/auth/sessions.py
+- backend/src/kotobuddy_api/services/billing/entitlements.py
+- backend/src/kotobuddy_api/tests/unit/test_billing.py
+- frontend/src/app/(app)/dashboard/page.tsx
+- frontend/src/app/(app)/settings/billing/page.tsx
+- frontend/src/app/globals.css
+- frontend/src/features/billing/api/billing-client.ts
+- frontend/src/features/billing/components/dashboard-access-panel.tsx
+- frontend/src/features/billing/hooks/use-billing-status.ts
+- frontend/src/features/billing/types.ts
+- frontend/src/lib/constants/routes.ts
+- frontend/src/proxy.ts

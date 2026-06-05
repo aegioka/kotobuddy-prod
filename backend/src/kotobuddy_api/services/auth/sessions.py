@@ -18,6 +18,13 @@ class IssuedSession:
     record: Session
 
 
+def normalize_utc_datetime(value: datetime) -> datetime:
+    if value.tzinfo is None:
+        return value.replace(tzinfo=UTC)
+
+    return value.astimezone(UTC)
+
+
 def hash_session_token(token: str, secret: str) -> str:
     return hmac.new(
         secret.encode("utf-8"),
@@ -68,7 +75,7 @@ async def resolve_active_session(
     if auth_session is None:
         return None
 
-    if auth_session.expires_at <= datetime.now(UTC):
+    if normalize_utc_datetime(auth_session.expires_at) <= datetime.now(UTC):
         return None
 
     return auth_session
