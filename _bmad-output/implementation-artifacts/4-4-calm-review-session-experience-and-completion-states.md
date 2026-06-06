@@ -4,7 +4,7 @@ baseline_commit: 4b2b70b
 
 # Story 4.4: Calm review-session experience and completion states
 
-Status: ready-for-dev
+Status: review
 
 ## Story
 
@@ -19,18 +19,18 @@ so that I can complete due reviews without distraction.
 
 ## Tasks / Subtasks
 
-- [ ] Build the focused review-session UI (AC: 1, 2)
-  - [ ] Convert the Review page from queue list view into a one-card-at-a-time study flow.
-  - [ ] Reuse the existing review queue data and answer mutation rather than duplicating scheduling logic in the client.
-  - [ ] Keep the experience calm, reading-first, and lightweight.
-- [ ] Add keyboard and pointer-friendly answer actions (AC: 1)
-  - [ ] Support the four answer paths: Again, Hard, Good, Easy.
-  - [ ] Ensure the active review action can be completed by keyboard without awkward focus traps.
-- [ ] Add completion and exhausted-queue states (AC: 2)
-  - [ ] Show a meaningful completion state after the last due card is answered.
-  - [ ] Route users back toward Reader or Flashcards with clear next actions.
-- [ ] Verify the review-session experience end to end (AC: 1, 2)
-  - [ ] Run backend and frontend verification commands after implementation.
+- [x] Build the focused review-session UI (AC: 1, 2)
+  - [x] Convert the Review page from queue list view into a one-card-at-a-time study flow.
+  - [x] Reuse the existing review queue data and answer mutation rather than duplicating scheduling logic in the client.
+  - [x] Keep the experience calm, reading-first, and lightweight.
+- [x] Add keyboard and pointer-friendly answer actions (AC: 1)
+  - [x] Support the four answer paths: Again, Hard, Good, Easy.
+  - [x] Ensure the active review action can be completed by keyboard without awkward focus traps.
+- [x] Add completion and exhausted-queue states (AC: 2)
+  - [x] Show a meaningful completion state after the last due card is answered.
+  - [x] Route users back toward Reader or Flashcards with clear next actions.
+- [x] Verify the review-session experience end to end (AC: 1, 2)
+  - [x] Run backend and frontend verification commands after implementation.
 
 ## Dev Agent Record
 
@@ -47,8 +47,14 @@ GPT-5 Codex
 ### Completion Notes List
 
 - Story `4.4` builds directly on the real queue and answer endpoints from `4.3`.
+- Replaced the queue list view with a focused one-card-at-a-time review session that supports both pointer input and keyboard shortcuts.
+- Added calm completion behavior that routes learners back toward Reader or Flashcards instead of dead-ending.
+- Verified with `./.venv/bin/pytest`, `./.venv/bin/python -m compileall src/kotobuddy_api`, `npm --prefix frontend run lint`, and `npm --prefix frontend run build`.
 
 ### File List
 
 - _bmad-output/implementation-artifacts/4-4-calm-review-session-experience-and-completion-states.md
 - _bmad-output/implementation-artifacts/sprint-status.yaml
+- frontend/src/app/globals.css
+- frontend/src/features/review/components/review-page-view.tsx
+- frontend/src/features/review/hooks/use-review.ts

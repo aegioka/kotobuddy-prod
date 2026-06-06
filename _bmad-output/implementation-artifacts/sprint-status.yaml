@@ -63,9 +63,9 @@ development_status:
   3-3-browse-and-reopen-saved-analyses: review
   3-4-delete-saved-texts-without-breaking-folder-continuity: review
   epic-3-retrospective: optional
-  epic-4: in-progress
+  epic-4: done
   4-1-create-lemma-normalized-flashcards-from-reader-tokens: review
   4-2-browse-the-flashcard-study-list: review
   4-3-due-card-queue-and-real-scheduling-persistence: review
-  4-4-calm-review-session-experience-and-completion-states: ready-for-dev
+  4-4-calm-review-session-experience-and-completion-states: review
   epic-4-retrospective: optional

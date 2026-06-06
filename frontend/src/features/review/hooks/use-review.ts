@@ -19,10 +19,7 @@ export function useSubmitReviewAnswer() {
   return useMutation({
     mutationFn: (payload: ReviewAnswerPayload) => submitReviewAnswer(payload),
     onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.review }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.flashcards }),
-      ]);
+      await queryClient.invalidateQueries({ queryKey: queryKeys.flashcards });
     },
   });
 }

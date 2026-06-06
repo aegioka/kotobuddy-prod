@@ -884,6 +884,93 @@ input {
   color: var(--ink-primary);
 }
 
+.review-session {
+  display: grid;
+  gap: 1rem;
+}
+
+.review-session__meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: baseline;
+}
+
+.review-session__progress {
+  margin: 0;
+  color: var(--ink-secondary);
+}
+
+.review-session__card {
+  max-width: 48rem;
+}
+
+.review-session__definition {
+  font-size: 1.1rem;
+  color: var(--ink-primary);
+}
+
+.review-session__actions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.85rem;
+  margin: 1.5rem 0 0.75rem;
+}
+
+.review-action {
+  display: grid;
+  gap: 0.15rem;
+  justify-items: start;
+  border: 1px solid var(--border-hairline);
+  border-radius: 18px;
+  padding: 0.95rem 1rem;
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--ink-primary);
+  transition:
+    transform 140ms ease,
+    border-color 140ms ease,
+    background 140ms ease;
+}
+
+.review-action:hover:enabled,
+.review-action:focus-visible {
+  transform: translateY(-1px);
+  outline: none;
+}
+
+.review-action:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.review-action small {
+  color: var(--ink-muted);
+}
+
+.review-action--again:hover:enabled,
+.review-action--again:focus-visible {
+  border-color: color-mix(in srgb, var(--error) 40%, var(--border-hairline));
+  background: color-mix(in srgb, var(--error) 10%, white);
+}
+
+.review-action--hard:hover:enabled,
+.review-action--hard:focus-visible {
+  border-color: color-mix(in srgb, var(--warning) 50%, var(--border-hairline));
+  background: color-mix(in srgb, var(--warning) 12%, white);
+}
+
+.review-action--good:hover:enabled,
+.review-action--good:focus-visible {
+  border-color: color-mix(in srgb, var(--primary) 45%, var(--border-hairline));
+  background: color-mix(in srgb, var(--primary) 12%, white);
+}
+
+.review-action--easy:hover:enabled,
+.review-action--easy:focus-visible {
+  border-color: color-mix(in srgb, var(--success) 45%, var(--border-hairline));
+  background: color-mix(in srgb, var(--success) 12%, white);
+}
+
 @media (max-width: 900px) {
   .hero__grid,
   .reader-save-panel,
@@ -927,5 +1014,20 @@ input {
 
   .library-card__meta {
     grid-template-columns: 1fr;
+  }
+
+  .review-session__meta {
+    flex-direction: column;
+    align-items: start;
+  }
+
+  .review-session__actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .review-session__actions {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
