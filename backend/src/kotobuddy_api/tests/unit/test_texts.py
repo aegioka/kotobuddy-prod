@@ -196,3 +196,21 @@ async def test_create_saved_text_can_assign_existing_folder(client: AsyncClient)
     list_response = await client.get("/api/v1/texts")
     assert list_response.status_code == 200
     assert list_response.json()["items"][0]["folderName"] == "Norwegian Wood"
+
+
+@pytest.mark.asyncio
+async def test_create_saved_text_can_create_new_folder_inline(client: AsyncClient) -> None:
+    await register_and_entitle_user(client, "reader@example.com")
+    payload = build_saved_text_payload()
+    payload["newFolderName"] = "Kafka on the Shore"
+
+    response = await client.post("/api/v1/texts", json=payload)
+
+    assert response.status_code == 201
+    saved_text = response.json()
+    assert saved_text["folderId"]
+    assert saved_text["folderName"] == "Kafka on the Shore"
+
+    folders_response = await client.get("/api/v1/folders")
+    assert folders_response.status_code == 200
+    assert folders_response.json()["items"][0]["name"] == "Kafka on the Shore"

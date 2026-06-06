@@ -31,6 +31,7 @@ class CreateSavedTextRequest(TextSchemaModel):
     title: str = Field(min_length=1, max_length=160)
     text: str = Field(min_length=1, max_length=20000)
     folder_id: str | None = None
+    new_folder_name: str | None = Field(default=None, max_length=120)
     tokens: list[SavedTextTokenPayload] = Field(min_length=1)
 
 

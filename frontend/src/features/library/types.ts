@@ -26,6 +26,7 @@ export type CreateSavedTextPayload = {
   title: string;
   text: string;
   folderId?: string | null;
+  newFolderName?: string | null;
   tokens: Array<{
     surface: string;
     lemma: string;

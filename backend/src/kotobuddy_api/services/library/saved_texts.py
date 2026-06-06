@@ -6,6 +6,7 @@ from datetime import datetime
 from kotobuddy_api.api.errors.handlers import ApiError
 from kotobuddy_api.repositories.folders import FolderRepository
 from kotobuddy_api.repositories.saved_texts import SavedTextRepository
+from kotobuddy_api.services.library.folders import create_folder, validate_folder_name
 
 
 @dataclass(slots=True)
@@ -121,3 +122,38 @@ async def require_owned_folder_id(
         )
 
     return folder.id
+
+
+async def resolve_folder_assignment(
+    repository: FolderRepository,
+    *,
+    user_id: str,
+    folder_id: str | None,
+    new_folder_name: str | None,
+) -> tuple[str | None, str | None]:
+    if folder_id and new_folder_name and new_folder_name.strip():
+        raise ApiError(
+            code="invalid_folder_assignment",
+            message="Choose an existing folder or create a new one, not both.",
+            status_code=400,
+        )
+
+    if new_folder_name and new_folder_name.strip():
+        folder = await create_folder(
+            repository,
+            user_id=user_id,
+            name=validate_folder_name(new_folder_name),
+        )
+        return folder.id, folder.name
+
+    if folder_id:
+        owned_folder_id = await require_owned_folder_id(
+            repository,
+            user_id=user_id,
+            folder_id=folder_id,
+        )
+        folder = await repository.get_by_id_and_user_id(folder_id=owned_folder_id, user_id=user_id)
+        assert folder is not None
+        return folder.id, folder.name
+
+    return None, None

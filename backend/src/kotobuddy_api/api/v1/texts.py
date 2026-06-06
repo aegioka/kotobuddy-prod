@@ -9,7 +9,7 @@ from kotobuddy_api.repositories.saved_texts import SavedTextRepository
 from kotobuddy_api.schemas.texts import CreateSavedTextRequest, SavedTextListResponse, SavedTextSummary
 from kotobuddy_api.services.library.saved_texts import (
     list_saved_texts,
-    require_owned_folder_id,
+    resolve_folder_assignment,
     save_analyzed_text,
 )
 
@@ -45,13 +45,12 @@ async def create_text(
     _entitlement=Depends(require_active_entitlement),
     session: AsyncSession = Depends(db_session),
 ) -> SavedTextSummary:
-    folder_id = None
-    if payload.folder_id:
-        folder_id = await require_owned_folder_id(
-            FolderRepository(session),
-            user_id=user_id,
-            folder_id=payload.folder_id,
-        )
+    folder_id, folder_name = await resolve_folder_assignment(
+        FolderRepository(session),
+        user_id=user_id,
+        folder_id=payload.folder_id,
+        new_folder_name=payload.new_folder_name,
+    )
 
     snapshot = await save_analyzed_text(
         SavedTextRepository(session),
@@ -67,6 +66,6 @@ async def create_text(
         title=snapshot.title,
         created_at=snapshot.created_at,
         folder_id=snapshot.folder_id,
-        folder_name=snapshot.folder_name,
+        folder_name=folder_name,
         token_count=snapshot.token_count,
     )
