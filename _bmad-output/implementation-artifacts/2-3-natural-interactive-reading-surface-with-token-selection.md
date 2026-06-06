@@ -4,7 +4,7 @@ baseline_commit: 3cd6145
 
 # Story 2.3: Natural interactive reading surface with token selection
 
-Status: ready-for-dev
+Status: review
 
 ## Story
 
@@ -19,20 +19,20 @@ so that reading still feels like reading instead of clicking through buttons.
 
 ## Tasks / Subtasks
 
-- [ ] Replace the temporary token list presentation with an inline reading surface (AC: 1, 2)
-  - [ ] Update the Reader session rendering so analyzed text appears as natural prose with token-level interactivity rather than a sidebar-only list.
-  - [ ] Preserve the calm reading layout from the UX spec and keep the current transient-session continuity behavior from Story `2.1`.
-  - [ ] Keep the Reader session page usable before the detail panel work in Story `2.4` is added.
-- [ ] Add selection and focus behavior for Reader tokens (AC: 1, 2)
-  - [ ] Implement a feature-local token selection state for hover, focus, click, and tap interactions.
-  - [ ] Ensure tokens are keyboard-focusable and visibly selectable without relying on oversized button chrome.
-  - [ ] Keep selection behavior compatible with the future token-detail panel and flashcard action area from Story `2.4`.
-- [ ] Extend the Reader data shape only as needed to support inline rendering (AC: 1, 2)
-  - [ ] If positional metadata is required for reliable prose rendering, add it through the Reader and language-engine boundaries rather than inventing frontend-only parsing.
-  - [ ] Preserve backward compatibility with the existing Reader session flow and transient storage created in Story `2.1`.
-- [ ] Verify the reading-surface interaction pass end to end (AC: 1, 2)
-  - [ ] Run the backend and frontend verification commands after implementation.
-  - [ ] Add focused frontend coverage where practical for token selection or session rendering behavior.
+- [x] Replace the temporary token list presentation with an inline reading surface (AC: 1, 2)
+  - [x] Update the Reader session rendering so analyzed text appears as natural prose with token-level interactivity rather than a sidebar-only list.
+  - [x] Preserve the calm reading layout from the UX spec and keep the current transient-session continuity behavior from Story `2.1`.
+  - [x] Keep the Reader session page usable before the detail panel work in Story `2.4` is added.
+- [x] Add selection and focus behavior for Reader tokens (AC: 1, 2)
+  - [x] Implement a feature-local token selection state for hover, focus, click, and tap interactions.
+  - [x] Ensure tokens are keyboard-focusable and visibly selectable without relying on oversized button chrome.
+  - [x] Keep selection behavior compatible with the future token-detail panel and flashcard action area from Story `2.4`.
+- [x] Extend the Reader data shape only as needed to support inline rendering (AC: 1, 2)
+  - [x] If positional metadata is required for reliable prose rendering, add it through the Reader and language-engine boundaries rather than inventing frontend-only parsing.
+  - [x] Preserve backward compatibility with the existing Reader session flow and transient storage created in Story `2.1`.
+- [x] Verify the reading-surface interaction pass end to end (AC: 1, 2)
+  - [x] Run the backend and frontend verification commands after implementation.
+  - [x] Add focused frontend coverage where practical for token selection or session rendering behavior.
 
 ## Dev Notes
 
@@ -149,10 +149,24 @@ GPT-5 Codex
 
 ### Completion Notes List
 
-- Story `2.3` was created after Story `2.2` completed the parser-backed lexical upgrade, so the main remaining job is converting token data into a real reading interaction model.
-- The current Reader session UI is intentionally still list-oriented, making inline prose rendering and token selection the main focus of this story.
+- Extended the Reader token contract with `startIndex` and `endIndex` metadata so inline prose rendering uses backend-owned token boundaries instead of client-side Japanese parsing heuristics.
+- Reworked the Reader session into an inline prose surface with subtle interactive token buttons that remain keyboard-focusable and selectable without turning the passage into a control grid.
+- Added feature-local token selection behavior for hover, focus, click, and tap interactions, plus a lightweight supporting panel that reflects the currently selected token while keeping the full detail-panel story for `2.4`.
+- Kept the existing transient session-storage flow intact so unsaved Reader sessions still reopen cleanly within the active browser session.
+- Verification passed with `./.venv/bin/pytest`, `./.venv/bin/python -m compileall src/kotobuddy_api`, `npm --prefix frontend run lint`, and `npm --prefix frontend run build`.
 
 ### File List
 
 - _bmad-output/implementation-artifacts/2-3-natural-interactive-reading-surface-with-token-selection.md
 - _bmad-output/implementation-artifacts/sprint-status.yaml
+- backend/src/kotobuddy_api/api/v1/reader.py
+- backend/src/kotobuddy_api/schemas/reader.py
+- backend/src/kotobuddy_api/services/language_engine/base.py
+- backend/src/kotobuddy_api/services/language_engine/japanese/engine.py
+- backend/src/kotobuddy_api/services/language_engine/japanese/tokenizer.py
+- backend/src/kotobuddy_api/tests/unit/test_reader.py
+- frontend/src/app/globals.css
+- frontend/src/components/reader/reader-shell.tsx
+- frontend/src/features/reader/components/reader-inline-prose.tsx
+- frontend/src/features/reader/components/reader-session-view.tsx
+- frontend/src/features/reader/types.ts

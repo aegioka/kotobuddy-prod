@@ -21,6 +21,8 @@ class JapaneseLanguageEngine(LanguageEngine):
                 reading=token.reading,
                 part_of_speech=token.part_of_speech,
                 definition=format_learner_definition(lookup_entry(token.lemma, token.surface)),
+                start_index=token.start_index,
+                end_index=token.end_index,
             )
             for index, token in enumerate(parsed_tokens, start=1)
         ]

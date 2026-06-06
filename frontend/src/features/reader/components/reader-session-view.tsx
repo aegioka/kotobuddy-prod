@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
+import { ReaderShell } from "@/components/reader/reader-shell";
+import { ReaderInlineProse } from "@/features/reader/components/reader-inline-prose";
 import { loadReaderSession } from "@/features/reader/lib/session-storage";
 import { routes } from "@/lib/constants/routes";
 
@@ -12,6 +14,7 @@ export function ReaderSessionView({
   sessionId: string;
 }) {
   const session = useMemo(() => loadReaderSession(sessionId), [sessionId]);
+  const [selectedTokenId, setSelectedTokenId] = useState<string | null>(null);
 
   if (!session) {
     return (
@@ -29,6 +32,8 @@ export function ReaderSessionView({
     );
   }
 
+  const selectedToken = session.tokens.find((token) => token.id === selectedTokenId) ?? null;
+
   return (
     <main>
       <p className="app-shell__eyebrow">Reader session</p>
@@ -36,30 +41,45 @@ export function ReaderSessionView({
       <p className="page-copy">
         Session ID: {session.sessionId}
       </p>
-      <div className="reader-session">
-        <section className="reader-shell__workspace">
+      <ReaderShell
+        panel={
+          selectedToken ? (
+            <div className="reader-token-summary">
+              <p className="reader-shell__eyebrow">Selected token</p>
+              <h2 className="reader-shell__title">{selectedToken.surface}</h2>
+              <p className="reader-token-summary__meta">
+                lemma: {selectedToken.lemma}
+              </p>
+              <p className="reader-token-summary__meta">
+                reading: {selectedToken.reading ?? "—"}
+              </p>
+              <p className="reader-token-summary__meta">
+                part of speech: {selectedToken.partOfSpeech}
+              </p>
+              <p className="reader-shell__copy">
+                {selectedToken.definition ?? "A learner-friendly definition is not available yet."}
+              </p>
+            </div>
+          ) : (
+            <div className="reader-token-summary">
+              <p className="reader-shell__eyebrow">Token detail</p>
+              <h2 className="reader-shell__title">Select a word in the passage.</h2>
+              <p className="reader-shell__copy">
+                Hover, focus, or tap a token to inspect it while keeping the text in reading view.
+              </p>
+            </div>
+          )
+        }
+      >
+        <section className="reader-session">
           <p className="reader-session__label">Original text</p>
-          <p className="reader-session__text">{session.text}</p>
+          <ReaderInlineProse
+            session={session}
+            selectedTokenId={selectedTokenId}
+            onSelectToken={setSelectedTokenId}
+          />
         </section>
-        <aside className="reader-shell__panel">
-          <p className="reader-shell__eyebrow">Token list</p>
-          <h2 className="reader-shell__title">{session.tokens.length} tokens ready</h2>
-          <ul className="reader-session__tokens">
-            {session.tokens.map((token) => (
-              <li key={token.id} className="reader-session__token">
-                <span className="reader-session__surface">{token.surface}</span>
-                <span className="reader-session__meta">
-                  lemma: {token.lemma} · reading: {token.reading ?? "—"} · pos:{" "}
-                  {token.partOfSpeech}
-                </span>
-                {token.definition ? (
-                  <span className="reader-session__meta">{token.definition}</span>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        </aside>
-      </div>
+      </ReaderShell>
     </main>
   );
 }

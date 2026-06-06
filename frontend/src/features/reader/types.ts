@@ -5,6 +5,8 @@ export type ReaderToken = {
   reading: string | null;
   partOfSpeech: string;
   definition: string | null;
+  startIndex: number;
+  endIndex: number;
 };
 
 export type ReaderAnalysis = {

@@ -24,6 +24,8 @@ async def analyze_text(
                 reading=token.reading,
                 part_of_speech=token.part_of_speech,
                 definition=token.definition,
+                start_index=token.start_index,
+                end_index=token.end_index,
             )
             for token in analyzed_text.tokens
         ],

@@ -102,6 +102,7 @@ async def test_reader_analyze_returns_session_and_tokens_for_entitled_user(
     assert target_token["partOfSpeech"].startswith("verb")
     assert target_token["definition"] is not None
     assert "read" in target_token["definition"].lower()
+    assert target_token["startIndex"] < target_token["endIndex"]
 
 
 @pytest.mark.asyncio

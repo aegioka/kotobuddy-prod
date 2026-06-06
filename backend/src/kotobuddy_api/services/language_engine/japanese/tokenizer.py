@@ -19,6 +19,8 @@ class ParsedJapaneseToken:
     lemma: str
     reading: str | None
     part_of_speech: str
+    start_index: int
+    end_index: int
 
 
 @lru_cache(maxsize=1)
@@ -28,11 +30,19 @@ def get_tagger() -> GenericTagger:
 
 def tokenize_japanese_text(text: str) -> list[ParsedJapaneseToken]:
     tokens: list[ParsedJapaneseToken] = []
+    search_from = 0
 
     for word in get_tagger()(text):
         feature = word.feature
         primary_part = feature[0] if len(feature) > 0 else None
         secondary_part = feature[1] if len(feature) > 1 else None
+        start_index = text.find(word.surface, search_from)
+
+        if start_index == -1:
+            start_index = search_from
+
+        end_index = start_index + len(word.surface)
+        search_from = end_index
 
         if primary_part == "記号":
             continue
@@ -47,6 +57,8 @@ def tokenize_japanese_text(text: str) -> list[ParsedJapaneseToken]:
                 lemma=lemma,
                 reading=reading,
                 part_of_speech=part_of_speech,
+                start_index=start_index,
+                end_index=end_index,
             )
         )
 

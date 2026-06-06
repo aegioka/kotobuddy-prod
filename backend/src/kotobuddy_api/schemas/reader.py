@@ -24,6 +24,8 @@ class ReaderTokenResponse(ReaderSchemaModel):
     reading: str | None = None
     part_of_speech: str
     definition: str | None = None
+    start_index: int
+    end_index: int
 
 
 class AnalyzeTextResponse(ReaderSchemaModel):

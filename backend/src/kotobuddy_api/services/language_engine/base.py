@@ -11,6 +11,8 @@ class AnalyzedToken:
     reading: str | None
     part_of_speech: str
     definition: str | None
+    start_index: int
+    end_index: int
 
 
 @dataclass(slots=True)
