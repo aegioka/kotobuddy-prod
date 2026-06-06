@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 import { ReaderShell } from "@/components/reader/reader-shell";
 import { useDeleteSavedText, useSavedText } from "@/features/library/hooks/use-library";
 import { ReaderInlineProse } from "@/features/reader/components/reader-inline-prose";
+import { ReaderTokenDetailPanel } from "@/features/reader/components/reader-token-detail-panel";
 import type { ReaderAnalysis } from "@/features/reader/types";
 import { ApiClientError } from "@/lib/api-client/errors";
 import { routes } from "@/lib/constants/routes";
@@ -126,31 +127,12 @@ export function SavedTextStudyView({ textId }: { textId: string }) {
       <ReaderShell
         panel={
           selectedToken ? (
-            <div className="reader-token-detail">
-              <p className="reader-shell__eyebrow">Selected token</p>
-              <h2 className="reader-shell__title">{selectedToken.surface}</h2>
-              <dl className="reader-token-detail__grid">
-                <div>
-                  <dt>Surface</dt>
-                  <dd>{selectedToken.surface}</dd>
-                </div>
-                <div>
-                  <dt>Lemma</dt>
-                  <dd>{selectedToken.lemma}</dd>
-                </div>
-                <div>
-                  <dt>Reading</dt>
-                  <dd>{selectedToken.reading ?? "—"}</dd>
-                </div>
-                <div>
-                  <dt>Part of speech</dt>
-                  <dd>{selectedToken.partOfSpeech}</dd>
-                </div>
-              </dl>
-              <p className="reader-shell__copy">
-                {selectedToken.definition ?? "A learner-friendly definition is not available yet."}
-              </p>
-            </div>
+            <ReaderTokenDetailPanel
+              token={selectedToken}
+              sourceTextId={data.id}
+              sourceTitle={data.title}
+              onClearSelection={() => setSelectedTokenId(null)}
+            />
           ) : (
             <div className="reader-token-detail">
               <p className="reader-shell__eyebrow">Token detail</p>

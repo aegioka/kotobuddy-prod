@@ -118,3 +118,17 @@ class SavedTextRepository:
 
         await self.session.delete(saved_text)
         return saved_text
+
+    async def get_title_by_id_and_user_id(
+        self,
+        *,
+        saved_text_id: str,
+        user_id: str,
+    ) -> str | None:
+        result = await self.session.execute(
+            select(SavedText.title).where(
+                SavedText.id == saved_text_id,
+                SavedText.user_id == user_id,
+            )
+        )
+        return result.scalar_one_or_none()
