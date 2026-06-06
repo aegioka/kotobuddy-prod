@@ -4,7 +4,7 @@ baseline_commit: 32c3df1
 
 # Story 4.3: Due-card queue and real scheduling persistence
 
-Status: ready-for-dev
+Status: review
 
 ## Story
 
@@ -19,19 +19,19 @@ so that the review loop reflects an actual spaced-repetition system.
 
 ## Tasks / Subtasks
 
-- [ ] Add scheduler state and review-log persistence (AC: 1, 2)
-  - [ ] Complete the review-log model and persistence layer.
-  - [ ] Define the initial scheduling algorithm and stored state updates for Again, Hard, Good, and Easy.
-- [ ] Add due-queue and answer APIs (AC: 1, 2)
-  - [ ] Add authenticated, entitled due-queue retrieval for the current user.
-  - [ ] Add answer submission behavior that mutates flashcard schedule state and writes review history.
-  - [ ] Preserve thin route handlers and normalized errors.
-- [ ] Add the first Review data flow (AC: 1, 2)
-  - [ ] Replace the current Review placeholder with data-backed due-queue behavior.
-  - [ ] Keep the queue logic scoped to the current user only.
-- [ ] Verify scheduling and persistence end to end (AC: 1, 2)
-  - [ ] Add backend tests for due selection, answer processing, and review-log writes.
-  - [ ] Run backend and frontend verification commands after implementation.
+- [x] Add scheduler state and review-log persistence (AC: 1, 2)
+  - [x] Complete the review-log model and persistence layer.
+  - [x] Define the initial scheduling algorithm and stored state updates for Again, Hard, Good, and Easy.
+- [x] Add due-queue and answer APIs (AC: 1, 2)
+  - [x] Add authenticated, entitled due-queue retrieval for the current user.
+  - [x] Add answer submission behavior that mutates flashcard schedule state and writes review history.
+  - [x] Preserve thin route handlers and normalized errors.
+- [x] Add the first Review data flow (AC: 1, 2)
+  - [x] Replace the current Review placeholder with data-backed due-queue behavior.
+  - [x] Keep the queue logic scoped to the current user only.
+- [x] Verify scheduling and persistence end to end (AC: 1, 2)
+  - [x] Add backend tests for due selection, answer processing, and review-log writes.
+  - [x] Run backend and frontend verification commands after implementation.
 
 ## Dev Agent Record
 
@@ -48,8 +48,27 @@ GPT-5 Codex
 ### Completion Notes List
 
 - Story `4.3` was created immediately after `4.2`, and it is the first genuinely scheduler-heavy slice in Epic 4.
+- Implemented a lightweight SM-2-style scheduler with persistent flashcard state and per-answer review log history.
+- Replaced the Review placeholder with a real due-queue surface backed by authenticated review APIs.
+- Verified with `./.venv/bin/pytest`, `./.venv/bin/python -m compileall src/kotobuddy_api`, `npm --prefix frontend run lint`, and `npm --prefix frontend run build`.
 
 ### File List
 
 - _bmad-output/implementation-artifacts/4-3-due-card-queue-and-real-scheduling-persistence.md
 - _bmad-output/implementation-artifacts/sprint-status.yaml
+- backend/migrations/versions/20260606_2245_add_review_logs.py
+- backend/src/kotobuddy_api/api/v1/reviews.py
+- backend/src/kotobuddy_api/db/models/__init__.py
+- backend/src/kotobuddy_api/db/models/review_log.py
+- backend/src/kotobuddy_api/repositories/flashcards.py
+- backend/src/kotobuddy_api/repositories/review_logs.py
+- backend/src/kotobuddy_api/schemas/reviews.py
+- backend/src/kotobuddy_api/services/reviews/answer.py
+- backend/src/kotobuddy_api/services/reviews/due_cards.py
+- backend/src/kotobuddy_api/services/reviews/scheduler.py
+- backend/src/kotobuddy_api/tests/unit/test_reviews.py
+- frontend/src/app/(app)/review/page.tsx
+- frontend/src/features/review/api/review-client.ts
+- frontend/src/features/review/components/review-page-view.tsx
+- frontend/src/features/review/hooks/use-review.ts
+- frontend/src/features/review/types.ts

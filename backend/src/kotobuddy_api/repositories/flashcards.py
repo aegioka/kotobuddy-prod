@@ -2,7 +2,9 @@ from __future__ import annotations
 
 from uuid import uuid4
 
-from sqlalchemy import select
+from datetime import UTC, datetime
+
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from kotobuddy_api.db.models.flashcard import Flashcard
@@ -55,3 +57,34 @@ class FlashcardRepository:
             .order_by(Flashcard.created_at.desc())
         )
         return list(result.scalars().all())
+
+    async def list_due_by_user_id(
+        self,
+        *,
+        user_id: str,
+        now: datetime | None = None,
+    ) -> list[Flashcard]:
+        effective_now = now or datetime.now(UTC)
+        result = await self.session.execute(
+            select(Flashcard)
+            .where(
+                Flashcard.user_id == user_id,
+                or_(Flashcard.due_at.is_(None), Flashcard.due_at <= effective_now),
+            )
+            .order_by(Flashcard.due_at.asc().nullsfirst(), Flashcard.created_at.asc())
+        )
+        return list(result.scalars().all())
+
+    async def get_by_id_and_user_id(
+        self,
+        *,
+        flashcard_id: str,
+        user_id: str,
+    ) -> Flashcard | None:
+        result = await self.session.execute(
+            select(Flashcard).where(
+                Flashcard.id == flashcard_id,
+                Flashcard.user_id == user_id,
+            )
+        )
+        return result.scalar_one_or_none()

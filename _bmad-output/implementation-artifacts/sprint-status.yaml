@@ -66,6 +66,6 @@ development_status:
   epic-4: in-progress
   4-1-create-lemma-normalized-flashcards-from-reader-tokens: review
   4-2-browse-the-flashcard-study-list: review
-  4-3-due-card-queue-and-real-scheduling-persistence: ready-for-dev
+  4-3-due-card-queue-and-real-scheduling-persistence: review
   4-4-calm-review-session-experience-and-completion-states: backlog
   epic-4-retrospective: optional
