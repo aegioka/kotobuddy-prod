@@ -4,7 +4,7 @@ baseline_commit: 66ce29d
 
 # Story 2.4: Token detail panel and transient session continuity
 
-Status: ready-for-dev
+Status: review
 
 ## Story
 
@@ -19,20 +19,20 @@ so that I can inspect vocabulary without losing study context.
 
 ## Tasks / Subtasks
 
-- [ ] Upgrade the selected-token panel into the first real detail workbench (AC: 1)
-  - [ ] Expand the current lightweight selected-token summary into a structured detail panel showing surface form, lemma, reading, part of speech, and learner-friendly definition with clearer hierarchy.
-  - [ ] Add the first flashcard action area to the panel in a way that is visually real now, even if actual flashcard persistence is deferred to Epic `4`.
-  - [ ] Preserve the calm reading-desk presentation and mobile stacking behavior from the UX plan.
-- [ ] Persist token inspection state through the active unsaved session (AC: 2)
-  - [ ] Extend the Reader transient session storage so the selected token survives refresh or route re-entry within the same browser session.
-  - [ ] Keep that state explicitly session-scoped and separate from any durable Library persistence.
-  - [ ] Avoid introducing a backend durable save path or database writes for unsaved session continuity.
-- [ ] Keep the Reader interaction model aligned with upcoming flashcard work (AC: 1, 2)
-  - [ ] Shape the panel and action area so Story `4.1` can later connect the real create/disabled-state behavior without redoing the layout from scratch.
-  - [ ] Avoid duplicating flashcard logic early; this story should create the UI contract and transient state only.
-- [ ] Verify the detail-panel pass end to end (AC: 1, 2)
-  - [ ] Run the backend and frontend verification commands after implementation.
-  - [ ] Add focused frontend coverage where practical for transient selected-token continuity.
+- [x] Upgrade the selected-token panel into the first real detail workbench (AC: 1)
+  - [x] Expand the current lightweight selected-token summary into a structured detail panel showing surface form, lemma, reading, part of speech, and learner-friendly definition with clearer hierarchy.
+  - [x] Add the first flashcard action area to the panel in a way that is visually real now, even if actual flashcard persistence is deferred to Epic `4`.
+  - [x] Preserve the calm reading-desk presentation and mobile stacking behavior from the UX plan.
+- [x] Persist token inspection state through the active unsaved session (AC: 2)
+  - [x] Extend the Reader transient session storage so the selected token survives refresh or route re-entry within the same browser session.
+  - [x] Keep that state explicitly session-scoped and separate from any durable Library persistence.
+  - [x] Avoid introducing a backend durable save path or database writes for unsaved session continuity.
+- [x] Keep the Reader interaction model aligned with upcoming flashcard work (AC: 1, 2)
+  - [x] Shape the panel and action area so Story `4.1` can later connect the real create/disabled-state behavior without redoing the layout from scratch.
+  - [x] Avoid duplicating flashcard logic early; this story should create the UI contract and transient state only.
+- [x] Verify the detail-panel pass end to end (AC: 1, 2)
+  - [x] Run the backend and frontend verification commands after implementation.
+  - [x] Add focused frontend coverage where practical for transient selected-token continuity.
 
 ## Dev Notes
 
@@ -143,10 +143,16 @@ GPT-5 Codex
 
 ### Completion Notes List
 
-- Story `2.4` was created after Story `2.3` delivered inline prose rendering and token selection, so the remaining Reader work is panel depth and transient continuity.
-- The current Reader panel is intentionally lightweight and the flashcard action area is not real yet, making this story the right boundary for strengthening the study-side workspace without jumping into Epic `4`.
+- Upgraded the Reader side panel into a structured token-detail workbench with labeled lexical fields, learner-friendly definition copy, and a real flashcard action area that is visually present but explicitly deferred until Epic `4`.
+- Extended the Reader transient-session storage to remember the selected token for the active browser session, so the current vocabulary inspection state survives refreshes and route re-entry without becoming durable library data.
+- Kept the interaction boundary clean: no backend persistence was added, no flashcard records are faked, and the Reader detail state remains session-scoped inside the existing feature-local storage model.
+- Preserved the calm desktop-first panel layout while keeping the details grid stackable for mobile-width layouts.
+- Verification passed with `./.venv/bin/pytest`, `./.venv/bin/python -m compileall src/kotobuddy_api`, `npm --prefix frontend run lint`, and `npm --prefix frontend run build`.
 
 ### File List
 
 - _bmad-output/implementation-artifacts/2-4-token-detail-panel-and-transient-session-continuity.md
 - _bmad-output/implementation-artifacts/sprint-status.yaml
+- frontend/src/app/globals.css
+- frontend/src/features/reader/components/reader-session-view.tsx
+- frontend/src/features/reader/lib/session-storage.ts

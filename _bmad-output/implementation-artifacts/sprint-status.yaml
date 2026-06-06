@@ -35,7 +35,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 
 generated: 2026-06-05T16:09:42Z
-last_updated: 2026-06-06T10:55:00Z
+last_updated: 2026-06-06T11:09:00Z
 project: kotobuddy
 project_key: NOKEY
 tracking_system: file-system
@@ -54,7 +54,7 @@ development_status:
   2-1-generate-an-analyzed-reader-session-from-pasted-japanese-text: review
   2-2-language-engine-tokenization-and-learner-friendly-lexical-output: review
   2-3-natural-interactive-reading-surface-with-token-selection: review
-  2-4-token-detail-panel-and-transient-session-continuity: ready-for-dev
+  2-4-token-detail-panel-and-transient-session-continuity: review
   2-5-reader-performance-safeguards-and-abuse-controls: backlog
   epic-2-retrospective: optional
   epic-3: backlog
