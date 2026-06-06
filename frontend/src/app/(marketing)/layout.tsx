@@ -7,6 +7,14 @@ export default function MarketingLayout({
 }: Readonly<{ children: ReactNode }>) {
   return (
     <>
+      <div className="sakura-field" aria-hidden="true">
+        <span className="sakura-petal sakura-petal--one" />
+        <span className="sakura-petal sakura-petal--two" />
+        <span className="sakura-petal sakura-petal--three" />
+        <span className="sakura-petal sakura-petal--four" />
+        <span className="sakura-petal sakura-petal--five" />
+        <span className="sakura-petal sakura-petal--six" />
+      </div>
       <SiteHeader />
       {children}
       <footer className="marketing-footer">
