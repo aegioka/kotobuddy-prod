@@ -35,7 +35,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 
 generated: 2026-06-05T16:09:42Z
-last_updated: 2026-06-06T22:05:00Z
+last_updated: 2026-06-06T22:45:00Z
 project: kotobuddy
 project_key: NOKEY
 tracking_system: file-system
@@ -65,7 +65,7 @@ development_status:
   epic-3-retrospective: optional
   epic-4: in-progress
   4-1-create-lemma-normalized-flashcards-from-reader-tokens: review
-  4-2-browse-the-flashcard-study-list: backlog
+  4-2-browse-the-flashcard-study-list: review
   4-3-due-card-queue-and-real-scheduling-persistence: backlog
   4-4-calm-review-session-experience-and-completion-states: backlog
   epic-4-retrospective: optional

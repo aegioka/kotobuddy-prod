@@ -764,6 +764,13 @@ input {
   color: var(--ink-secondary);
 }
 
+.flashcard-source-link {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  color: var(--primary);
+}
+
 .library-page {
   display: grid;
   gap: 1.25rem;

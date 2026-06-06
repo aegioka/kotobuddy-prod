@@ -14,6 +14,7 @@ function formatCreatedAt(value: string) {
 
 export function FlashcardsPageView() {
   const { data, isLoading, isError, error } = useFlashcards();
+  const flashcardCount = data?.items.length ?? 0;
 
   return (
     <main className="library-page">
@@ -22,6 +23,9 @@ export function FlashcardsPageView() {
       <p className="page-copy">
         Save important words from real reading and keep them ready for upcoming review work.
       </p>
+      {!isLoading && !isError && flashcardCount > 0 ? (
+        <p className="reader-shell__eyebrow">{flashcardCount} flashcards in your study list</p>
+      ) : null}
 
       {isLoading ? (
         <section className="library-empty-state">
@@ -73,12 +77,25 @@ export function FlashcardsPageView() {
                   <dt>Added</dt>
                   <dd>{formatCreatedAt(flashcard.createdAt)}</dd>
                 </div>
+                <div>
+                  <dt>Due</dt>
+                  <dd>{flashcard.dueAt ? formatCreatedAt(flashcard.dueAt) : "Not reviewed yet"}</dd>
+                </div>
               </dl>
               <p className="page-copy">
                 {flashcard.definition ?? "A learner-friendly definition is not available yet."}
               </p>
               {flashcard.sourceTitle ? (
-                <p className="reader-token-detail__note">Source: {flashcard.sourceTitle}</p>
+                flashcard.sourceTextId ? (
+                  <Link
+                    className="reader-token-detail__note flashcard-source-link"
+                    href={`/library/texts/${flashcard.sourceTextId}`}
+                  >
+                    Source: {flashcard.sourceTitle}
+                  </Link>
+                ) : (
+                  <p className="reader-token-detail__note">Source: {flashcard.sourceTitle}</p>
+                )
               ) : null}
             </article>
           ))}
