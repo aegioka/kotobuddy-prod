@@ -59,7 +59,7 @@ development_status:
   epic-2-retrospective: optional
   epic-3: in-progress
   3-1-save-analyzed-texts-into-the-users-library: review
-  3-2-create-folders-and-organize-saved-texts-by-source: backlog
+  3-2-create-folders-and-organize-saved-texts-by-source: ready-for-dev
   3-3-browse-and-reopen-saved-analyses: backlog
   3-4-delete-saved-texts-without-breaking-folder-continuity: backlog
   epic-3-retrospective: optional
