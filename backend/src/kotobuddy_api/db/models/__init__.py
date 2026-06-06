@@ -1,3 +1,4 @@
+from kotobuddy_api.db.models.folder import Folder
 from kotobuddy_api.db.models.oauth_account import OAuthAccount
 from kotobuddy_api.db.models.password_reset_token import PasswordResetToken
 from kotobuddy_api.db.models.saved_text import SavedText
@@ -8,6 +9,7 @@ from kotobuddy_api.db.models.text_token import TextToken
 from kotobuddy_api.db.models.user import User
 
 __all__ = [
+    "Folder",
     "OAuthAccount",
     "PasswordResetToken",
     "SavedText",

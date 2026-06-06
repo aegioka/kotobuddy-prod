@@ -59,7 +59,6 @@ async def register_user(client: AsyncClient, email: str = "reader@example.com") 
     ("path", "message"),
     [
         ("/api/v1/cards", "Flashcard listing is not implemented yet."),
-        ("/api/v1/folders", "Folder listing is not implemented yet."),
         ("/api/v1/reviews/due", "Review queues are not implemented yet."),
     ],
 )

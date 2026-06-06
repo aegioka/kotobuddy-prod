@@ -30,6 +30,7 @@ class SavedTextTokenPayload(TextSchemaModel):
 class CreateSavedTextRequest(TextSchemaModel):
     title: str = Field(min_length=1, max_length=160)
     text: str = Field(min_length=1, max_length=20000)
+    folder_id: str | None = None
     tokens: list[SavedTextTokenPayload] = Field(min_length=1)
 
 
@@ -37,6 +38,8 @@ class SavedTextSummary(TextSchemaModel):
     id: str
     title: str
     created_at: datetime
+    folder_id: str | None
+    folder_name: str | None
     token_count: int
 
 

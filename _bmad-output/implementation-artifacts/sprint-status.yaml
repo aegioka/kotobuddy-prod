@@ -35,7 +35,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 
 generated: 2026-06-05T16:09:42Z
-last_updated: 2026-06-06T18:35:00Z
+last_updated: 2026-06-06T19:10:00Z
 project: kotobuddy
 project_key: NOKEY
 tracking_system: file-system
@@ -59,7 +59,7 @@ development_status:
   epic-2-retrospective: optional
   epic-3: in-progress
   3-1-save-analyzed-texts-into-the-users-library: review
-  3-2-create-folders-and-organize-saved-texts-by-source: ready-for-dev
+  3-2-create-folders-and-organize-saved-texts-by-source: review
   3-3-browse-and-reopen-saved-analyses: backlog
   3-4-delete-saved-texts-without-breaking-folder-continuity: backlog
   epic-3-retrospective: optional

@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from kotobuddy_api.api.errors.handlers import ApiError
+from kotobuddy_api.repositories.folders import FolderRepository
 from kotobuddy_api.repositories.saved_texts import SavedTextRepository
 
 
@@ -13,6 +14,8 @@ class SavedTextSnapshot:
     title: str
     text: str
     created_at: datetime
+    folder_id: str | None
+    folder_name: str | None
     token_count: int
 
 
@@ -61,6 +64,7 @@ async def save_analyzed_text(
     user_id: str,
     title: str,
     text: str,
+    folder_id: str | None,
     tokens: list[dict[str, object]],
 ) -> SavedTextSnapshot:
     validate_saved_text_payload(title=title, text=text, tokens=tokens)
@@ -68,6 +72,7 @@ async def save_analyzed_text(
         user_id=user_id,
         title=title.strip(),
         text=text,
+        folder_id=folder_id,
         tokens=tokens,
     )
     return SavedTextSnapshot(
@@ -75,6 +80,8 @@ async def save_analyzed_text(
         title=saved_text.title,
         text=saved_text.text,
         created_at=saved_text.created_at,
+        folder_id=saved_text.folder_id,
+        folder_name=None,
         token_count=len(tokens),
     )
 
@@ -91,7 +98,26 @@ async def list_saved_texts(
             title=saved_text.title,
             text=saved_text.text,
             created_at=saved_text.created_at,
+            folder_id=saved_text.folder_id,
+            folder_name=folder_name,
             token_count=token_count,
         )
-        for saved_text, token_count in saved_texts
+        for saved_text, folder_name, token_count in saved_texts
     ]
+
+
+async def require_owned_folder_id(
+    repository: FolderRepository,
+    *,
+    user_id: str,
+    folder_id: str,
+) -> str:
+    folder = await repository.get_by_id_and_user_id(folder_id=folder_id, user_id=user_id)
+    if folder is None:
+        raise ApiError(
+            code="folder_not_found",
+            message="The selected folder could not be found.",
+            status_code=404,
+        )
+
+    return folder.id

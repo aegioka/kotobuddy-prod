@@ -4,9 +4,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from kotobuddy_api.api.dependencies.auth import require_authenticated_user_id
 from kotobuddy_api.api.dependencies.billing import require_active_entitlement
 from kotobuddy_api.api.dependencies.db import db_session
+from kotobuddy_api.repositories.folders import FolderRepository
 from kotobuddy_api.repositories.saved_texts import SavedTextRepository
 from kotobuddy_api.schemas.texts import CreateSavedTextRequest, SavedTextListResponse, SavedTextSummary
-from kotobuddy_api.services.library.saved_texts import list_saved_texts, save_analyzed_text
+from kotobuddy_api.services.library.saved_texts import (
+    list_saved_texts,
+    require_owned_folder_id,
+    save_analyzed_text,
+)
 
 router = APIRouter()
 
@@ -24,6 +29,8 @@ async def list_texts(
                 id=snapshot.id,
                 title=snapshot.title,
                 created_at=snapshot.created_at,
+                folder_id=snapshot.folder_id,
+                folder_name=snapshot.folder_name,
                 token_count=snapshot.token_count,
             )
             for snapshot in snapshots
@@ -38,11 +45,20 @@ async def create_text(
     _entitlement=Depends(require_active_entitlement),
     session: AsyncSession = Depends(db_session),
 ) -> SavedTextSummary:
+    folder_id = None
+    if payload.folder_id:
+        folder_id = await require_owned_folder_id(
+            FolderRepository(session),
+            user_id=user_id,
+            folder_id=payload.folder_id,
+        )
+
     snapshot = await save_analyzed_text(
         SavedTextRepository(session),
         user_id=user_id,
         title=payload.title,
         text=payload.text,
+        folder_id=folder_id,
         tokens=[token.model_dump() for token in payload.tokens],
     )
     await session.commit()
@@ -50,5 +66,7 @@ async def create_text(
         id=snapshot.id,
         title=snapshot.title,
         created_at=snapshot.created_at,
+        folder_id=snapshot.folder_id,
+        folder_name=snapshot.folder_name,
         token_count=snapshot.token_count,
     )

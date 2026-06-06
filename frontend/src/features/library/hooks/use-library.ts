@@ -2,14 +2,26 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { createSavedText, getSavedTexts } from "@/features/library/api/library-client";
-import type { CreateSavedTextPayload } from "@/features/library/types";
+import {
+  createFolder,
+  createSavedText,
+  getFolders,
+  getSavedTexts,
+} from "@/features/library/api/library-client";
+import type { CreateFolderPayload, CreateSavedTextPayload } from "@/features/library/types";
 import { queryKeys } from "@/lib/query/query-keys";
 
 export function useSavedTexts() {
   return useQuery({
-    queryKey: queryKeys.library,
+    queryKey: [...queryKeys.library, "texts"],
     queryFn: getSavedTexts,
+  });
+}
+
+export function useFolders() {
+  return useQuery({
+    queryKey: [...queryKeys.library, "folders"],
+    queryFn: getFolders,
   });
 }
 
@@ -19,7 +31,19 @@ export function useCreateSavedText() {
   return useMutation({
     mutationFn: (payload: CreateSavedTextPayload) => createSavedText(payload),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: queryKeys.library });
+      await queryClient.invalidateQueries({ queryKey: [...queryKeys.library, "texts"] });
+      await queryClient.invalidateQueries({ queryKey: [...queryKeys.library, "folders"] });
+    },
+  });
+}
+
+export function useCreateFolder() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: CreateFolderPayload) => createFolder(payload),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: [...queryKeys.library, "folders"] });
     },
   });
 }

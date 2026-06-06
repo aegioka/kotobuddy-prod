@@ -13,6 +13,7 @@ class SavedText(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True, nullable=False)
+    folder_id: Mapped[str | None] = mapped_column(ForeignKey("folders.id"), nullable=True)
     title: Mapped[str] = mapped_column(String(160), nullable=False)
     text: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
@@ -21,6 +22,7 @@ class SavedText(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+    folder: Mapped["Folder | None"] = relationship(back_populates="saved_texts")
     tokens: Mapped[list["TextToken"]] = relationship(
         back_populates="saved_text",
         cascade="all, delete-orphan",

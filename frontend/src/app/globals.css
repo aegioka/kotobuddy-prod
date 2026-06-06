@@ -748,6 +748,30 @@ input {
   gap: 1.25rem;
 }
 
+.library-groups {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.library-folder-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+}
+
+.library-folder-card {
+  display: grid;
+  gap: 0.65rem;
+  padding: 1.1rem;
+  background: rgba(238, 231, 216, 0.76);
+  border: 1px solid rgba(215, 205, 191, 0.9);
+  border-radius: 22px;
+}
+
+.library-folder-card--empty {
+  background: rgba(255, 252, 246, 0.82);
+}
+
 .library-empty-state {
   display: grid;
   gap: 0.85rem;
@@ -757,6 +781,16 @@ input {
 .library-list {
   display: grid;
   gap: 1rem;
+}
+
+.library-section-heading {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.library-section-heading h2 {
+  margin: 0;
+  font-size: 1.6rem;
 }
 
 .library-card {

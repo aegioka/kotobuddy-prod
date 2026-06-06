@@ -5,6 +5,7 @@ from uuid import uuid4
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from kotobuddy_api.db.models.folder import Folder
 from kotobuddy_api.db.models.saved_text import SavedText
 from kotobuddy_api.db.models.text_token import TextToken
 
@@ -19,11 +20,13 @@ class SavedTextRepository:
         user_id: str,
         title: str,
         text: str,
+        folder_id: str | None,
         tokens: list[dict[str, object]],
     ) -> SavedText:
         saved_text = SavedText(
             id=str(uuid4()),
             user_id=user_id,
+            folder_id=folder_id,
             title=title,
             text=text,
         )
@@ -45,15 +48,23 @@ class SavedTextRepository:
         await self.session.flush()
         return saved_text
 
-    async def list_by_user_id(self, user_id: str) -> list[tuple[SavedText, int]]:
+    async def list_by_user_id(
+        self,
+        user_id: str,
+    ) -> list[tuple[SavedText, str | None, int]]:
         result = await self.session.execute(
             select(
                 SavedText,
+                Folder.name,
                 func.count(TextToken.id).label("token_count"),
             )
+            .outerjoin(Folder, Folder.id == SavedText.folder_id)
             .outerjoin(TextToken, TextToken.saved_text_id == SavedText.id)
             .where(SavedText.user_id == user_id)
-            .group_by(SavedText.id)
+            .group_by(SavedText.id, Folder.id)
             .order_by(SavedText.created_at.desc())
         )
-        return [(saved_text, int(token_count)) for saved_text, token_count in result.all()]
+        return [
+            (saved_text, folder_name, int(token_count))
+            for saved_text, folder_name, token_count in result.all()
+        ]

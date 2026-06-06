@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
 import { ReaderShell } from "@/components/reader/reader-shell";
-import { useCreateSavedText } from "@/features/library/hooks/use-library";
+import { useCreateFolder, useCreateSavedText, useFolders } from "@/features/library/hooks/use-library";
 import { ReaderInlineProse } from "@/features/reader/components/reader-inline-prose";
 import {
   loadReaderSession,
@@ -15,6 +15,8 @@ import type { SavedText } from "@/features/library/types";
 import { ApiClientError } from "@/lib/api-client/errors";
 import { routes } from "@/lib/constants/routes";
 
+const CREATE_FOLDER_OPTION = "__create_new_folder__";
+
 export function ReaderSessionView({
   sessionId,
 }: {
@@ -22,10 +24,14 @@ export function ReaderSessionView({
 }) {
   const session = useMemo(() => loadReaderSession(sessionId), [sessionId]);
   const createSavedText = useCreateSavedText();
+  const createFolder = useCreateFolder();
+  const foldersQuery = useFolders();
   const [storedSelectedTokenId, setStoredSelectedTokenId] = useState<string | null>(() =>
     loadSelectedTokenId(sessionId),
   );
   const [saveTitle, setSaveTitle] = useState("");
+  const [selectedFolderId, setSelectedFolderId] = useState("");
+  const [newFolderName, setNewFolderName] = useState("");
   const [saveErrorMessage, setSaveErrorMessage] = useState<string | null>(null);
   const [savedText, setSavedText] = useState<SavedText | null>(null);
   const selectedTokenId = useMemo(() => {
@@ -56,9 +62,25 @@ export function ReaderSessionView({
     setSaveErrorMessage(null);
 
     try {
+      let folderId: string | null | undefined = null;
+      if (selectedFolderId === CREATE_FOLDER_OPTION) {
+        if (!newFolderName.trim()) {
+          setSaveErrorMessage("Give the new folder a name before saving.");
+          return;
+        }
+
+        const createdFolder = await createFolder.mutateAsync({
+          name: newFolderName.trim(),
+        });
+        folderId = createdFolder.id;
+      } else if (selectedFolderId) {
+        folderId = selectedFolderId;
+      }
+
       const createdText = await createSavedText.mutateAsync({
         title: saveTitle.trim(),
         text: session.text,
+        folderId,
         tokens: session.tokens.map((token) => ({
           surface: token.surface,
           lemma: token.lemma,
@@ -125,6 +147,39 @@ export function ReaderSessionView({
             value={saveTitle}
             onChange={(event) => setSaveTitle(event.target.value)}
           />
+          <label className="reader-save-panel__label" htmlFor="save-text-folder">
+            Folder
+          </label>
+          <select
+            id="save-text-folder"
+            className="auth-input"
+            disabled={createSavedText.isPending || createFolder.isPending || Boolean(savedText)}
+            value={selectedFolderId}
+            onChange={(event) => setSelectedFolderId(event.target.value)}
+          >
+            <option value="">No folder yet</option>
+            {foldersQuery.data?.items.map((folder) => (
+              <option key={folder.id} value={folder.id}>
+                {folder.name}
+              </option>
+            ))}
+            <option value={CREATE_FOLDER_OPTION}>Create a new folder inline</option>
+          </select>
+          {selectedFolderId === CREATE_FOLDER_OPTION ? (
+            <input
+              className="auth-input"
+              disabled={createSavedText.isPending || createFolder.isPending || Boolean(savedText)}
+              maxLength={120}
+              placeholder="Norwegian Wood"
+              value={newFolderName}
+              onChange={(event) => setNewFolderName(event.target.value)}
+            />
+          ) : null}
+          {foldersQuery.data?.items.length === 0 ? (
+            <p className="reader-token-detail__note">
+              No folders yet. Save this text unfoldered or create the first folder inline here.
+            </p>
+          ) : null}
           {saveErrorMessage ? <p className="auth-form__error">{saveErrorMessage}</p> : null}
           {savedText ? (
             <p className="auth-form__success">
@@ -135,10 +190,16 @@ export function ReaderSessionView({
             <button
               type="button"
               className="auth-submit"
-              disabled={createSavedText.isPending || Boolean(savedText)}
+              disabled={
+                createSavedText.isPending || createFolder.isPending || Boolean(savedText)
+              }
               onClick={handleSaveText}
             >
-              {createSavedText.isPending ? "Saving..." : savedText ? "Saved" : "Save text"}
+              {createSavedText.isPending || createFolder.isPending
+                ? "Saving..."
+                : savedText
+                  ? "Saved"
+                  : "Save text"}
             </button>
             <Link className="button-link button-link--secondary" href={routes.library}>
               View Library

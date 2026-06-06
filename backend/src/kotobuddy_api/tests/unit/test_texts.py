@@ -113,6 +113,12 @@ def build_saved_text_payload() -> dict[str, object]:
     }
 
 
+async def create_folder(client: AsyncClient, name: str = "Norwegian Wood") -> dict[str, object]:
+    response = await client.post("/api/v1/folders", json={"name": name})
+    assert response.status_code == 201
+    return response.json()
+
+
 @pytest.mark.asyncio
 async def test_create_saved_text_persists_user_owned_analysis(client: AsyncClient) -> None:
     await register_and_entitle_user(client, "reader@example.com")
@@ -172,3 +178,21 @@ async def test_saved_text_list_only_returns_authenticated_users_texts(client: As
 
     assert response.status_code == 200
     assert response.json()["items"] == []
+
+
+@pytest.mark.asyncio
+async def test_create_saved_text_can_assign_existing_folder(client: AsyncClient) -> None:
+    await register_and_entitle_user(client, "reader@example.com")
+    folder = await create_folder(client)
+    payload = build_saved_text_payload()
+    payload["folderId"] = folder["id"]
+
+    response = await client.post("/api/v1/texts", json=payload)
+
+    assert response.status_code == 201
+    saved_text = response.json()
+    assert saved_text["folderId"] == folder["id"]
+
+    list_response = await client.get("/api/v1/texts")
+    assert list_response.status_code == 200
+    assert list_response.json()["items"][0]["folderName"] == "Norwegian Wood"

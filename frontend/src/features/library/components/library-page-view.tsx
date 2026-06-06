@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 
-import { useSavedTexts } from "@/features/library/hooks/use-library";
+import type { SavedText } from "@/features/library/types";
+import { useFolders, useSavedTexts } from "@/features/library/hooks/use-library";
 import { routes } from "@/lib/constants/routes";
 
 function formatSavedAt(value: string) {
@@ -13,7 +14,32 @@ function formatSavedAt(value: string) {
 }
 
 export function LibraryPageView() {
-  const { data, isLoading, isError, error } = useSavedTexts();
+  const savedTextsQuery = useSavedTexts();
+  const foldersQuery = useFolders();
+  const { data, isLoading, isError, error } = savedTextsQuery;
+  const folders = foldersQuery.data?.items ?? [];
+  const unfolderedTexts = (data?.items ?? []).filter((savedText) => !savedText.folderId);
+
+  function renderSavedTextCard(savedText: SavedText) {
+    return (
+      <article className="library-card" key={savedText.id}>
+        <p className="reader-shell__eyebrow">
+          {savedText.folderName ? `Saved in ${savedText.folderName}` : "Saved text"}
+        </p>
+        <h2>{savedText.title}</h2>
+        <dl className="library-card__meta">
+          <div>
+            <dt>Saved</dt>
+            <dd>{formatSavedAt(savedText.createdAt)}</dd>
+          </div>
+          <div>
+            <dt>Tokens</dt>
+            <dd>{savedText.tokenCount}</dd>
+          </div>
+        </dl>
+      </article>
+    );
+  }
 
   return (
     <main className="library-page">
@@ -55,24 +81,57 @@ export function LibraryPageView() {
       ) : null}
 
       {!isLoading && !isError && data && data.items.length > 0 ? (
-        <section className="library-list" aria-label="Saved texts">
-          {data.items.map((savedText) => (
-            <article className="library-card" key={savedText.id}>
-              <p className="reader-shell__eyebrow">Saved text</p>
-              <h2>{savedText.title}</h2>
-              <dl className="library-card__meta">
-                <div>
-                  <dt>Saved</dt>
-                  <dd>{formatSavedAt(savedText.createdAt)}</dd>
+        <div className="library-groups">
+          <section className="library-folder-strip" aria-label="Folders">
+            {folders.length > 0 ? (
+              folders.map((folder) => (
+                <article className="library-folder-card" key={folder.id}>
+                  <p className="reader-shell__eyebrow">Folder</p>
+                  <h2>{folder.name}</h2>
+                  <p className="page-copy">
+                    {folder.textCount} saved {folder.textCount === 1 ? "text" : "texts"}
+                  </p>
+                </article>
+              ))
+            ) : (
+              <article className="library-folder-card library-folder-card--empty">
+                <p className="reader-shell__eyebrow">Folders</p>
+                <h2>No folders yet.</h2>
+                <p className="page-copy">
+                  Create folders from the Reader save flow to keep book pages and source material
+                  grouped together.
+                </p>
+              </article>
+            )}
+          </section>
+
+          {folders.map((folder) => {
+            const groupedTexts = data.items.filter((savedText) => savedText.folderId === folder.id);
+            if (groupedTexts.length === 0) {
+              return null;
+            }
+
+            return (
+              <section className="library-list" aria-label={folder.name} key={folder.id}>
+                <div className="library-section-heading">
+                  <p className="reader-shell__eyebrow">Source folder</p>
+                  <h2>{folder.name}</h2>
                 </div>
-                <div>
-                  <dt>Tokens</dt>
-                  <dd>{savedText.tokenCount}</dd>
-                </div>
-              </dl>
-            </article>
-          ))}
-        </section>
+                {groupedTexts.map(renderSavedTextCard)}
+              </section>
+            );
+          })}
+
+          {unfolderedTexts.length > 0 ? (
+            <section className="library-list" aria-label="Unfoldered texts">
+              <div className="library-section-heading">
+                <p className="reader-shell__eyebrow">Unfoldered</p>
+                <h2>Saved texts not yet grouped into a source folder.</h2>
+              </div>
+              {unfolderedTexts.map(renderSavedTextCard)}
+            </section>
+          ) : null}
+        </div>
       ) : null}
     </main>
   );

@@ -4,7 +4,7 @@ baseline_commit: d37af77
 
 # Story 3.2: Create folders and organize saved texts by source
 
-Status: ready-for-dev
+Status: review
 
 ## Story
 
@@ -19,25 +19,25 @@ so that my library feels like a coherent study archive rather than loose snippet
 
 ## Tasks / Subtasks
 
-- [ ] Add durable folder persistence and ownership rules (AC: 1, 2)
-  - [ ] Create the backend folder data model and migration needed for one-level user-owned folders.
-  - [ ] Link saved texts to optional folders without breaking existing saved-text records.
-  - [ ] Preserve backend ownership checks for folder creation, assignment, and list behavior.
-- [ ] Add the first folder API flows (AC: 1, 2)
-  - [ ] Add authenticated, entitled folder create and list behavior under `/api/v1/folders`.
-  - [ ] Add saved-text assignment support so a text can be saved into an existing folder or a newly created folder.
-  - [ ] Preserve thin route handlers and normalized API errors.
-- [ ] Extend the Reader-side save flow with inline foldering (AC: 1)
-  - [ ] Add optional folder selection to the in-context save flow.
-  - [ ] Support inline folder creation without forcing users into Library first.
-  - [ ] Keep validation and failure states friendly.
-- [ ] Upgrade the Library landing page for grouped organization (AC: 2)
-  - [ ] Add folder cards or grouped sections that make source-based organization visible.
-  - [ ] Preserve a useful empty state when there are no folders yet.
-  - [ ] Keep the page compatible with unfoldered texts from Story `3.1`.
-- [ ] Verify the folder organization slice end to end (AC: 1, 2)
-  - [ ] Add backend tests for folder creation, assignment, listing, and user scoping.
-  - [ ] Run backend and frontend verification commands after implementation.
+- [x] Add durable folder persistence and ownership rules (AC: 1, 2)
+  - [x] Create the backend folder data model and migration needed for one-level user-owned folders.
+  - [x] Link saved texts to optional folders without breaking existing saved-text records.
+  - [x] Preserve backend ownership checks for folder creation, assignment, and list behavior.
+- [x] Add the first folder API flows (AC: 1, 2)
+  - [x] Add authenticated, entitled folder create and list behavior under `/api/v1/folders`.
+  - [x] Add saved-text assignment support so a text can be saved into an existing folder or a newly created folder.
+  - [x] Preserve thin route handlers and normalized API errors.
+- [x] Extend the Reader-side save flow with inline foldering (AC: 1)
+  - [x] Add optional folder selection to the in-context save flow.
+  - [x] Support inline folder creation without forcing users into Library first.
+  - [x] Keep validation and failure states friendly.
+- [x] Upgrade the Library landing page for grouped organization (AC: 2)
+  - [x] Add folder cards or grouped sections that make source-based organization visible.
+  - [x] Preserve a useful empty state when there are no folders yet.
+  - [x] Keep the page compatible with unfoldered texts from Story `3.1`.
+- [x] Verify the folder organization slice end to end (AC: 1, 2)
+  - [x] Add backend tests for folder creation, assignment, listing, and user scoping.
+  - [x] Run backend and frontend verification commands after implementation.
 
 ## Dev Notes
 
@@ -156,8 +156,32 @@ GPT-5 Codex
 ### Completion Notes List
 
 - Story `3.2` was created immediately after Story `3.1`, so foldering can be built against real saved-text persistence rather than placeholder assumptions.
+- One-level folders now persist as user-owned Library records, and saved texts can be assigned to existing folders during save.
+- The Reader save panel now supports inline folder creation, and the Library landing page now exposes folder cards, grouped texts, and a clear unfoldered section.
+- Verification passed with `./.venv/bin/pytest`, `./.venv/bin/python -m compileall src/kotobuddy_api`, `npm --prefix frontend run lint`, and `npm --prefix frontend run build`.
 
 ### File List
 
 - _bmad-output/implementation-artifacts/3-2-create-folders-and-organize-saved-texts-by-source.md
 - _bmad-output/implementation-artifacts/sprint-status.yaml
+- backend/migrations/versions/20260606_1900_add_folders.py
+- backend/src/kotobuddy_api/api/v1/folders.py
+- backend/src/kotobuddy_api/api/v1/texts.py
+- backend/src/kotobuddy_api/db/models/__init__.py
+- backend/src/kotobuddy_api/db/models/folder.py
+- backend/src/kotobuddy_api/db/models/saved_text.py
+- backend/src/kotobuddy_api/repositories/folders.py
+- backend/src/kotobuddy_api/repositories/saved_texts.py
+- backend/src/kotobuddy_api/schemas/folders.py
+- backend/src/kotobuddy_api/schemas/texts.py
+- backend/src/kotobuddy_api/services/library/folders.py
+- backend/src/kotobuddy_api/services/library/saved_texts.py
+- backend/src/kotobuddy_api/tests/unit/test_folders.py
+- backend/src/kotobuddy_api/tests/unit/test_texts.py
+- backend/src/kotobuddy_api/tests/unit/test_unimplemented_routes.py
+- frontend/src/app/globals.css
+- frontend/src/features/library/api/library-client.ts
+- frontend/src/features/library/components/library-page-view.tsx
+- frontend/src/features/library/hooks/use-library.ts
+- frontend/src/features/library/types.ts
+- frontend/src/features/reader/components/reader-session-view.tsx
