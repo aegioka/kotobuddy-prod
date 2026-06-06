@@ -4,7 +4,7 @@ baseline_commit: 6159c84
 
 # Story 3.3: Browse and reopen saved analyses
 
-Status: ready-for-dev
+Status: review
 
 ## Story
 
@@ -19,20 +19,20 @@ so that I can continue a book or revisit prior study context quickly.
 
 ## Tasks / Subtasks
 
-- [ ] Add saved-text detail retrieval with ownership enforcement (AC: 1, 2)
-  - [ ] Add backend lookup behavior for a single saved text by ID scoped to `user_id`.
-  - [ ] Return the persisted analysis snapshot needed to render the interactive reader without re-analysis.
-  - [ ] Deny direct access to foreign saved texts through normalized backend errors.
-- [ ] Add folder-detail browsing behavior (AC: 1)
-  - [ ] Add the first folder detail surface backed by saved-text filtering for the selected folder.
-  - [ ] Keep the grouped Library view and folder detail view consistent.
-- [ ] Add reopen flows from Library into study context (AC: 1)
-  - [ ] Turn saved-text cards into reopen actions.
-  - [ ] Reuse the interactive reading surface and token detail behavior for reopened texts.
-  - [ ] Avoid re-running the reader engine when opening a saved analysis.
-- [ ] Verify reopen and ownership behavior end to end (AC: 1, 2)
-  - [ ] Add backend tests for successful owned lookup and rejected foreign lookup.
-  - [ ] Run backend and frontend verification commands after implementation.
+- [x] Add saved-text detail retrieval with ownership enforcement (AC: 1, 2)
+  - [x] Add backend lookup behavior for a single saved text by ID scoped to `user_id`.
+  - [x] Return the persisted analysis snapshot needed to render the interactive reader without re-analysis.
+  - [x] Deny direct access to foreign saved texts through normalized backend errors.
+- [x] Add folder-detail browsing behavior (AC: 1)
+  - [x] Add the first folder detail surface backed by saved-text filtering for the selected folder.
+  - [x] Keep the grouped Library view and folder detail view consistent.
+- [x] Add reopen flows from Library into study context (AC: 1)
+  - [x] Turn saved-text cards into reopen actions.
+  - [x] Reuse the interactive reading surface and token detail behavior for reopened texts.
+  - [x] Avoid re-running the reader engine when opening a saved analysis.
+- [x] Verify reopen and ownership behavior end to end (AC: 1, 2)
+  - [x] Add backend tests for successful owned lookup and rejected foreign lookup.
+  - [x] Run backend and frontend verification commands after implementation.
 
 ## Dev Notes
 
@@ -146,8 +146,25 @@ GPT-5 Codex
 ### Completion Notes List
 
 - Story `3.3` was created immediately after Story `3.2`, so reopen behavior can extend the real folder-aware library instead of a placeholder archive.
+- Saved-text cards and folder cards now reopen into real study routes, and the reopened reader view is driven entirely by persisted saved-analysis data.
+- Backend saved-text detail retrieval now enforces ownership by `user_id` and supports folder-filtered listing for folder detail pages.
+- Verification passed with `./.venv/bin/pytest`, `./.venv/bin/python -m compileall src/kotobuddy_api`, `npm --prefix frontend run lint`, and `npm --prefix frontend run build`.
 
 ### File List
 
 - _bmad-output/implementation-artifacts/3-3-browse-and-reopen-saved-analyses.md
 - _bmad-output/implementation-artifacts/sprint-status.yaml
+- backend/src/kotobuddy_api/api/v1/texts.py
+- backend/src/kotobuddy_api/repositories/saved_texts.py
+- backend/src/kotobuddy_api/schemas/texts.py
+- backend/src/kotobuddy_api/services/library/saved_texts.py
+- backend/src/kotobuddy_api/tests/unit/test_texts.py
+- frontend/src/app/(app)/library/folders/[folderId]/page.tsx
+- frontend/src/app/(app)/library/texts/[textId]/page.tsx
+- frontend/src/app/globals.css
+- frontend/src/features/library/api/library-client.ts
+- frontend/src/features/library/components/folder-detail-view.tsx
+- frontend/src/features/library/components/library-page-view.tsx
+- frontend/src/features/library/components/saved-text-study-view.tsx
+- frontend/src/features/library/hooks/use-library.ts
+- frontend/src/features/library/types.ts

@@ -20,6 +20,29 @@ class SavedTextSnapshot:
     token_count: int
 
 
+@dataclass(slots=True)
+class SavedTextTokenSnapshot:
+    id: str
+    surface: str
+    lemma: str
+    reading: str | None
+    part_of_speech: str
+    definition: str | None
+    start_index: int
+    end_index: int
+
+
+@dataclass(slots=True)
+class SavedTextDetailSnapshot:
+    id: str
+    title: str
+    text: str
+    created_at: datetime
+    folder_id: str | None
+    folder_name: str | None
+    tokens: list[SavedTextTokenSnapshot]
+
+
 def validate_saved_text_payload(
     *,
     title: str,
@@ -91,8 +114,9 @@ async def list_saved_texts(
     repository: SavedTextRepository,
     *,
     user_id: str,
+    folder_id: str | None = None,
 ) -> list[SavedTextSnapshot]:
-    saved_texts = await repository.list_by_user_id(user_id)
+    saved_texts = await repository.list_by_user_id(user_id, folder_id=folder_id)
     return [
         SavedTextSnapshot(
             id=saved_text.id,
@@ -105,6 +129,44 @@ async def list_saved_texts(
         )
         for saved_text, folder_name, token_count in saved_texts
     ]
+
+
+async def get_saved_text_detail(
+    repository: SavedTextRepository,
+    *,
+    user_id: str,
+    saved_text_id: str,
+) -> SavedTextDetailSnapshot:
+    row = await repository.get_by_id_and_user_id(saved_text_id=saved_text_id, user_id=user_id)
+    if row is None:
+        raise ApiError(
+            code="saved_text_not_found",
+            message="The requested saved text could not be found.",
+            status_code=404,
+        )
+
+    saved_text, folder_name = row
+    return SavedTextDetailSnapshot(
+        id=saved_text.id,
+        title=saved_text.title,
+        text=saved_text.text,
+        created_at=saved_text.created_at,
+        folder_id=saved_text.folder_id,
+        folder_name=folder_name,
+        tokens=[
+            SavedTextTokenSnapshot(
+                id=token.id,
+                surface=token.surface,
+                lemma=token.lemma,
+                reading=token.reading,
+                part_of_speech=token.part_of_speech,
+                definition=token.definition,
+                start_index=token.start_index,
+                end_index=token.end_index,
+            )
+            for token in saved_text.tokens
+        ],
+    )
 
 
 async def require_owned_folder_id(

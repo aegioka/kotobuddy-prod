@@ -22,22 +22,24 @@ export function LibraryPageView() {
 
   function renderSavedTextCard(savedText: SavedText) {
     return (
-      <article className="library-card" key={savedText.id}>
-        <p className="reader-shell__eyebrow">
-          {savedText.folderName ? `Saved in ${savedText.folderName}` : "Saved text"}
-        </p>
-        <h2>{savedText.title}</h2>
-        <dl className="library-card__meta">
-          <div>
-            <dt>Saved</dt>
-            <dd>{formatSavedAt(savedText.createdAt)}</dd>
-          </div>
-          <div>
-            <dt>Tokens</dt>
-            <dd>{savedText.tokenCount}</dd>
-          </div>
-        </dl>
-      </article>
+      <Link className="library-card-link" href={`/library/texts/${savedText.id}`} key={savedText.id}>
+        <article className="library-card">
+          <p className="reader-shell__eyebrow">
+            {savedText.folderName ? `Saved in ${savedText.folderName}` : "Saved text"}
+          </p>
+          <h2>{savedText.title}</h2>
+          <dl className="library-card__meta">
+            <div>
+              <dt>Saved</dt>
+              <dd>{formatSavedAt(savedText.createdAt)}</dd>
+            </div>
+            <div>
+              <dt>Tokens</dt>
+              <dd>{savedText.tokenCount}</dd>
+            </div>
+          </dl>
+        </article>
+      </Link>
     );
   }
 
@@ -85,13 +87,19 @@ export function LibraryPageView() {
           <section className="library-folder-strip" aria-label="Folders">
             {folders.length > 0 ? (
               folders.map((folder) => (
-                <article className="library-folder-card" key={folder.id}>
-                  <p className="reader-shell__eyebrow">Folder</p>
-                  <h2>{folder.name}</h2>
-                  <p className="page-copy">
-                    {folder.textCount} saved {folder.textCount === 1 ? "text" : "texts"}
-                  </p>
-                </article>
+                <Link
+                  className="library-folder-card-link"
+                  href={`/library/folders/${folder.id}`}
+                  key={folder.id}
+                >
+                  <article className="library-folder-card">
+                    <p className="reader-shell__eyebrow">Folder</p>
+                    <h2>{folder.name}</h2>
+                    <p className="page-copy">
+                      {folder.textCount} saved {folder.textCount === 1 ? "text" : "texts"}
+                    </p>
+                  </article>
+                </Link>
               ))
             ) : (
               <article className="library-folder-card library-folder-card--empty">

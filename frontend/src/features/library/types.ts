@@ -1,3 +1,5 @@
+import type { ReaderToken } from "@/features/reader/types";
+
 export type Folder = {
   id: string;
   name: string;
@@ -16,6 +18,16 @@ export type SavedText = {
 
 export type SavedTextListResponse = {
   items: SavedText[];
+};
+
+export type SavedTextDetail = {
+  id: string;
+  title: string;
+  text: string;
+  createdAt: string;
+  folderId: string | null;
+  folderName: string | null;
+  tokens: ReaderToken[];
 };
 
 export type FolderListResponse = {

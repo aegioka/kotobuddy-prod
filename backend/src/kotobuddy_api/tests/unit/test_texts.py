@@ -214,3 +214,58 @@ async def test_create_saved_text_can_create_new_folder_inline(client: AsyncClien
     folders_response = await client.get("/api/v1/folders")
     assert folders_response.status_code == 200
     assert folders_response.json()["items"][0]["name"] == "Kafka on the Shore"
+
+
+@pytest.mark.asyncio
+async def test_get_saved_text_detail_returns_owned_analysis_snapshot(client: AsyncClient) -> None:
+    await register_and_entitle_user(client, "reader@example.com")
+    create_response = await client.post("/api/v1/texts", json=build_saved_text_payload())
+    saved_text_id = create_response.json()["id"]
+
+    response = await client.get(f"/api/v1/texts/{saved_text_id}")
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["id"] == saved_text_id
+    assert payload["text"] == "日本語を読みます。"
+    assert payload["tokens"]
+    assert payload["tokens"][0]["surface"] == "日本語"
+
+
+@pytest.mark.asyncio
+async def test_get_saved_text_detail_rejects_foreign_saved_text_lookup(client: AsyncClient) -> None:
+    await register_and_entitle_user(client, "reader@example.com")
+    create_response = await client.post("/api/v1/texts", json=build_saved_text_payload())
+    saved_text_id = create_response.json()["id"]
+    await client.post("/api/v1/auth/logout")
+
+    await register_and_entitle_user(client, "other@example.com")
+
+    response = await client.get(f"/api/v1/texts/{saved_text_id}")
+
+    assert response.status_code == 404
+    assert response.json()["code"] == "saved_text_not_found"
+
+
+@pytest.mark.asyncio
+async def test_list_saved_texts_can_filter_by_folder(client: AsyncClient) -> None:
+    await register_and_entitle_user(client, "reader@example.com")
+    first_folder = await create_folder(client, "Norwegian Wood")
+    second_folder = await create_folder(client, "Kafka on the Shore")
+
+    first_payload = build_saved_text_payload()
+    first_payload["folderId"] = first_folder["id"]
+    second_payload = build_saved_text_payload()
+    second_payload["title"] = "Kafka on the Shore - Page 8"
+    second_payload["folderId"] = second_folder["id"]
+
+    await client.post("/api/v1/texts", json=first_payload)
+    await client.post("/api/v1/texts", json=second_payload)
+
+    response = await client.get(f"/api/v1/texts?folderId={first_folder['id']}")
+
+    assert response.status_code == 200
+    items = response.json()["items"]
+    assert len(items) == 1
+    assert items[0]["folderId"] == first_folder["id"]
+    assert items[0]["title"] == "Norwegian Wood - Page 14"

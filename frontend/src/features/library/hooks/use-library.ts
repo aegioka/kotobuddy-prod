@@ -6,15 +6,23 @@ import {
   createFolder,
   createSavedText,
   getFolders,
+  getSavedText,
   getSavedTexts,
 } from "@/features/library/api/library-client";
 import type { CreateFolderPayload, CreateSavedTextPayload } from "@/features/library/types";
 import { queryKeys } from "@/lib/query/query-keys";
 
-export function useSavedTexts() {
+export function useSavedTexts(folderId?: string) {
   return useQuery({
-    queryKey: [...queryKeys.library, "texts"],
-    queryFn: getSavedTexts,
+    queryKey: [...queryKeys.library, "texts", folderId ?? "all"],
+    queryFn: () => getSavedTexts(folderId),
+  });
+}
+
+export function useSavedText(textId: string) {
+  return useQuery({
+    queryKey: [...queryKeys.library, "text", textId],
+    queryFn: () => getSavedText(textId),
   });
 }
 

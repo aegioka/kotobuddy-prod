@@ -5,16 +5,22 @@ import type {
   CreateSavedTextPayload,
   Folder,
   FolderListResponse,
+  SavedTextDetail,
   SavedText,
   SavedTextListResponse,
 } from "@/features/library/types";
 
-export function getSavedTexts() {
-  return httpClient<SavedTextListResponse>("/texts");
+export function getSavedTexts(folderId?: string) {
+  const query = folderId ? `?folderId=${encodeURIComponent(folderId)}` : "";
+  return httpClient<SavedTextListResponse>(`/texts${query}`);
 }
 
 export function getFolders() {
   return httpClient<FolderListResponse>("/folders");
+}
+
+export function getSavedText(textId: string) {
+  return httpClient<SavedTextDetail>(`/texts/${textId}`);
 }
 
 export function createFolder(payload: CreateFolderPayload) {

@@ -4,6 +4,7 @@ from uuid import uuid4
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from kotobuddy_api.db.models.folder import Folder
 from kotobuddy_api.db.models.saved_text import SavedText
@@ -51,8 +52,9 @@ class SavedTextRepository:
     async def list_by_user_id(
         self,
         user_id: str,
+        folder_id: str | None = None,
     ) -> list[tuple[SavedText, str | None, int]]:
-        result = await self.session.execute(
+        statement = (
             select(
                 SavedText,
                 Folder.name,
@@ -64,7 +66,34 @@ class SavedTextRepository:
             .group_by(SavedText.id, Folder.id)
             .order_by(SavedText.created_at.desc())
         )
+        if folder_id:
+            statement = statement.where(SavedText.folder_id == folder_id)
+
+        result = await self.session.execute(statement)
         return [
             (saved_text, folder_name, int(token_count))
             for saved_text, folder_name, token_count in result.all()
         ]
+
+    async def get_by_id_and_user_id(
+        self,
+        *,
+        saved_text_id: str,
+        user_id: str,
+    ) -> tuple[SavedText, str | None] | None:
+        result = await self.session.execute(
+            select(SavedText, Folder.name)
+            .outerjoin(Folder, Folder.id == SavedText.folder_id)
+            .options(selectinload(SavedText.tokens))
+            .where(
+                SavedText.id == saved_text_id,
+                SavedText.user_id == user_id,
+            )
+        )
+        row = result.one_or_none()
+        if row is None:
+            return None
+
+        saved_text, folder_name = row
+        saved_text.tokens.sort(key=lambda token: token.token_order)
+        return saved_text, folder_name

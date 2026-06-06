@@ -46,3 +46,24 @@ class SavedTextSummary(TextSchemaModel):
 
 class SavedTextListResponse(TextSchemaModel):
     items: list[SavedTextSummary]
+
+
+class SavedTextTokenResponse(TextSchemaModel):
+    id: str
+    surface: str
+    lemma: str
+    reading: str | None = None
+    part_of_speech: str
+    definition: str | None = None
+    start_index: int
+    end_index: int
+
+
+class SavedTextDetailResponse(TextSchemaModel):
+    id: str
+    title: str
+    text: str
+    created_at: datetime
+    folder_id: str | None
+    folder_name: str | None
+    tokens: list[SavedTextTokenResponse]

@@ -772,6 +772,20 @@ input {
   background: rgba(255, 252, 246, 0.82);
 }
 
+.library-folder-card-link,
+.library-card-link {
+  display: block;
+  transition: transform 140ms ease;
+}
+
+.library-folder-card-link:hover,
+.library-folder-card-link:focus-visible,
+.library-card-link:hover,
+.library-card-link:focus-visible {
+  transform: translateY(-1px);
+  outline: none;
+}
+
 .library-empty-state {
   display: grid;
   gap: 0.85rem;
@@ -791,6 +805,18 @@ input {
 .library-section-heading h2 {
   margin: 0;
   font-size: 1.6rem;
+}
+
+.saved-text-page {
+  display: grid;
+  gap: 1rem;
+}
+
+.saved-text-page__meta {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  color: var(--ink-secondary);
 }
 
 .library-card {
