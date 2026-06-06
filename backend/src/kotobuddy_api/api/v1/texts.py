@@ -1,17 +1,54 @@
 from fastapi import APIRouter, Depends, status
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from kotobuddy_api.api.dependencies.auth import require_authenticated_user_id
 from kotobuddy_api.api.dependencies.billing import require_active_entitlement
-from kotobuddy_api.api.errors.handlers import ApiError
+from kotobuddy_api.api.dependencies.db import db_session
+from kotobuddy_api.repositories.saved_texts import SavedTextRepository
+from kotobuddy_api.schemas.texts import CreateSavedTextRequest, SavedTextListResponse, SavedTextSummary
+from kotobuddy_api.services.library.saved_texts import list_saved_texts, save_analyzed_text
 
 router = APIRouter()
 
 
-@router.get("")
+@router.get("", response_model=SavedTextListResponse)
 async def list_texts(
+    user_id: str = Depends(require_authenticated_user_id),
     _entitlement=Depends(require_active_entitlement),
-) -> dict[str, str]:
-    raise ApiError(
-        code="feature_not_implemented",
-        message="Saved text listing is not implemented yet.",
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
+    session: AsyncSession = Depends(db_session),
+) -> SavedTextListResponse:
+    snapshots = await list_saved_texts(SavedTextRepository(session), user_id=user_id)
+    return SavedTextListResponse(
+        items=[
+            SavedTextSummary(
+                id=snapshot.id,
+                title=snapshot.title,
+                created_at=snapshot.created_at,
+                token_count=snapshot.token_count,
+            )
+            for snapshot in snapshots
+        ]
+    )
+
+
+@router.post("", response_model=SavedTextSummary, status_code=status.HTTP_201_CREATED)
+async def create_text(
+    payload: CreateSavedTextRequest,
+    user_id: str = Depends(require_authenticated_user_id),
+    _entitlement=Depends(require_active_entitlement),
+    session: AsyncSession = Depends(db_session),
+) -> SavedTextSummary:
+    snapshot = await save_analyzed_text(
+        SavedTextRepository(session),
+        user_id=user_id,
+        title=payload.title,
+        text=payload.text,
+        tokens=[token.model_dump() for token in payload.tokens],
+    )
+    await session.commit()
+    return SavedTextSummary(
+        id=snapshot.id,
+        title=snapshot.title,
+        created_at=snapshot.created_at,
+        token_count=snapshot.token_count,
     )

@@ -7,6 +7,24 @@ export type Folder = {
 export type SavedText = {
   id: string;
   title: string;
-  folderId: string | null;
   createdAt: string;
+  tokenCount: number;
+};
+
+export type SavedTextListResponse = {
+  items: SavedText[];
+};
+
+export type CreateSavedTextPayload = {
+  title: string;
+  text: string;
+  tokens: Array<{
+    surface: string;
+    lemma: string;
+    reading: string | null;
+    partOfSpeech: string;
+    definition: string | null;
+    startIndex: number;
+    endIndex: number;
+  }>;
 };

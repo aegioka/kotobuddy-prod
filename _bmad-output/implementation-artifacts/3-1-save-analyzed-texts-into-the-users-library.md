@@ -4,7 +4,7 @@ baseline_commit: c573214
 
 # Story 3.1: Save analyzed texts into the user's library
 
-Status: ready-for-dev
+Status: review
 
 ## Story
 
@@ -19,24 +19,24 @@ so that useful reading sessions become durable study assets.
 
 ## Tasks / Subtasks
 
-- [ ] Add durable saved-text persistence for analyzed sessions (AC: 1, 2)
-  - [ ] Create the backend saved-text data model and migration needed to store the user-owned analyzed text, title, and the token data required for reopening.
-  - [ ] Add repository and library-service methods for creating a saved text from a successfully analyzed Reader session.
-  - [ ] Keep user ownership enforced at the backend boundary.
-- [ ] Add the first save-text API flow (AC: 1, 2)
-  - [ ] Add authenticated, entitled `/api/v1/texts` create behavior using the existing backend session and entitlement model.
-  - [ ] Block invalid save attempts where the Reader session payload is incomplete or unanalyzed.
-  - [ ] Preserve normalized API errors and thin route handlers.
-- [ ] Add the first save flow to the Reader UI (AC: 1, 2)
-  - [ ] Add a save action to the Reader session surface that prompts for a title and sends the analyzed session to the backend.
-  - [ ] Keep the flow inside the reading context instead of forcing the user to detour into Library first.
-  - [ ] Surface friendly validation and failure copy when save prerequisites are missing.
-- [ ] Establish the first Library landing behavior for saved texts (AC: 1)
-  - [ ] Replace the current Library placeholder page with a basic saved-text list or empty state backed by the new persistence flow.
-  - [ ] Ensure the created saved text can be seen in the Library after a successful save, even if reopen behavior is deepened in later stories.
-- [ ] Verify the saved-text vertical slice end to end (AC: 1, 2)
-  - [ ] Add backend tests for successful save behavior, invalid save attempts, and ownership-linked persistence.
-  - [ ] Run the backend and frontend verification commands after implementation.
+- [x] Add durable saved-text persistence for analyzed sessions (AC: 1, 2)
+  - [x] Create the backend saved-text data model and migration needed to store the user-owned analyzed text, title, and the token data required for reopening.
+  - [x] Add repository and library-service methods for creating a saved text from a successfully analyzed Reader session.
+  - [x] Keep user ownership enforced at the backend boundary.
+- [x] Add the first save-text API flow (AC: 1, 2)
+  - [x] Add authenticated, entitled `/api/v1/texts` create behavior using the existing backend session and entitlement model.
+  - [x] Block invalid save attempts where the Reader session payload is incomplete or unanalyzed.
+  - [x] Preserve normalized API errors and thin route handlers.
+- [x] Add the first save flow to the Reader UI (AC: 1, 2)
+  - [x] Add a save action to the Reader session surface that prompts for a title and sends the analyzed session to the backend.
+  - [x] Keep the flow inside the reading context instead of forcing the user to detour into Library first.
+  - [x] Surface friendly validation and failure copy when save prerequisites are missing.
+- [x] Establish the first Library landing behavior for saved texts (AC: 1)
+  - [x] Replace the current Library placeholder page with a basic saved-text list or empty state backed by the new persistence flow.
+  - [x] Ensure the created saved text can be seen in the Library after a successful save, even if reopen behavior is deepened in later stories.
+- [x] Verify the saved-text vertical slice end to end (AC: 1, 2)
+  - [x] Add backend tests for successful save behavior, invalid save attempts, and ownership-linked persistence.
+  - [x] Run the backend and frontend verification commands after implementation.
 
 ## Dev Notes
 
@@ -156,8 +156,28 @@ GPT-5 Codex
 
 - Story `3.1` was created after Epic 2 completed the Reader workflow, so analyzed sessions are now a stable source for durable Library saves.
 - The Library domain is still mostly placeholder code, making this story the right place to establish the first saved-text model and save flow.
+- Saved texts now persist both the raw passage and the token snapshot required to reopen without re-running the reader engine.
+- The Reader session view now supports in-context save-to-library with title validation, and the Library landing page now shows a real empty state or saved-text list.
+- Verification passed with `./.venv/bin/pytest`, `./.venv/bin/python -m compileall src/kotobuddy_api`, `npm --prefix frontend run lint`, and `npm --prefix frontend run build`.
 
 ### File List
 
 - _bmad-output/implementation-artifacts/3-1-save-analyzed-texts-into-the-users-library.md
 - _bmad-output/implementation-artifacts/sprint-status.yaml
+- backend/migrations/versions/20260606_1215_add_saved_texts.py
+- backend/src/kotobuddy_api/api/v1/texts.py
+- backend/src/kotobuddy_api/db/models/__init__.py
+- backend/src/kotobuddy_api/db/models/saved_text.py
+- backend/src/kotobuddy_api/db/models/text_token.py
+- backend/src/kotobuddy_api/repositories/saved_texts.py
+- backend/src/kotobuddy_api/schemas/texts.py
+- backend/src/kotobuddy_api/services/library/saved_texts.py
+- backend/src/kotobuddy_api/tests/unit/test_texts.py
+- backend/src/kotobuddy_api/tests/unit/test_unimplemented_routes.py
+- frontend/src/app/(app)/library/page.tsx
+- frontend/src/app/globals.css
+- frontend/src/features/library/api/library-client.ts
+- frontend/src/features/library/components/library-page-view.tsx
+- frontend/src/features/library/hooks/use-library.ts
+- frontend/src/features/library/types.ts
+- frontend/src/features/reader/components/reader-session-view.tsx

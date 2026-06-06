@@ -1,1 +1,97 @@
-"""Saved text creation, updates, and retrieval live here."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime
+
+from kotobuddy_api.api.errors.handlers import ApiError
+from kotobuddy_api.repositories.saved_texts import SavedTextRepository
+
+
+@dataclass(slots=True)
+class SavedTextSnapshot:
+    id: str
+    title: str
+    text: str
+    created_at: datetime
+    token_count: int
+
+
+def validate_saved_text_payload(
+    *,
+    title: str,
+    text: str,
+    tokens: list[dict[str, object]],
+) -> None:
+    if not title.strip():
+        raise ApiError(
+            code="invalid_saved_text_payload",
+            message="Saved text title is required.",
+            status_code=400,
+        )
+
+    if not text.strip() or not tokens:
+        raise ApiError(
+            code="invalid_saved_text_payload",
+            message="Only analyzed text can be saved.",
+            status_code=400,
+        )
+
+    text_length = len(text)
+    for token in tokens:
+        start_index = int(token["start_index"])
+        end_index = int(token["end_index"])
+        surface = str(token["surface"])
+        if start_index < 0 or end_index > text_length or start_index >= end_index:
+            raise ApiError(
+                code="invalid_saved_text_payload",
+                message="Only analyzed text can be saved.",
+                status_code=400,
+            )
+        if text[start_index:end_index] != surface:
+            raise ApiError(
+                code="invalid_saved_text_payload",
+                message="Only analyzed text can be saved.",
+                status_code=400,
+            )
+
+
+async def save_analyzed_text(
+    repository: SavedTextRepository,
+    *,
+    user_id: str,
+    title: str,
+    text: str,
+    tokens: list[dict[str, object]],
+) -> SavedTextSnapshot:
+    validate_saved_text_payload(title=title, text=text, tokens=tokens)
+    saved_text = await repository.create(
+        user_id=user_id,
+        title=title.strip(),
+        text=text,
+        tokens=tokens,
+    )
+    return SavedTextSnapshot(
+        id=saved_text.id,
+        title=saved_text.title,
+        text=saved_text.text,
+        created_at=saved_text.created_at,
+        token_count=len(tokens),
+    )
+
+
+async def list_saved_texts(
+    repository: SavedTextRepository,
+    *,
+    user_id: str,
+) -> list[SavedTextSnapshot]:
+    saved_texts = await repository.list_by_user_id(user_id)
+    return [
+        SavedTextSnapshot(
+            id=saved_text.id,
+            title=saved_text.title,
+            text=saved_text.text,
+            created_at=saved_text.created_at,
+            token_count=token_count,
+        )
+        for saved_text, token_count in saved_texts
+    ]

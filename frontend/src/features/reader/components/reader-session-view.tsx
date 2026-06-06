@@ -4,12 +4,15 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
 import { ReaderShell } from "@/components/reader/reader-shell";
+import { useCreateSavedText } from "@/features/library/hooks/use-library";
 import { ReaderInlineProse } from "@/features/reader/components/reader-inline-prose";
 import {
   loadReaderSession,
   loadSelectedTokenId,
   saveSelectedTokenId,
 } from "@/features/reader/lib/session-storage";
+import type { SavedText } from "@/features/library/types";
+import { ApiClientError } from "@/lib/api-client/errors";
 import { routes } from "@/lib/constants/routes";
 
 export function ReaderSessionView({
@@ -18,9 +21,13 @@ export function ReaderSessionView({
   sessionId: string;
 }) {
   const session = useMemo(() => loadReaderSession(sessionId), [sessionId]);
+  const createSavedText = useCreateSavedText();
   const [storedSelectedTokenId, setStoredSelectedTokenId] = useState<string | null>(() =>
     loadSelectedTokenId(sessionId),
   );
+  const [saveTitle, setSaveTitle] = useState("");
+  const [saveErrorMessage, setSaveErrorMessage] = useState<string | null>(null);
+  const [savedText, setSavedText] = useState<SavedText | null>(null);
   const selectedTokenId = useMemo(() => {
     if (!session || !storedSelectedTokenId) {
       return null;
@@ -34,6 +41,44 @@ export function ReaderSessionView({
   useEffect(() => {
     saveSelectedTokenId(sessionId, selectedTokenId);
   }, [selectedTokenId, sessionId]);
+
+  async function handleSaveText() {
+    if (!session) {
+      setSaveErrorMessage("Only analyzed text can be saved.");
+      return;
+    }
+
+    if (!saveTitle.trim()) {
+      setSaveErrorMessage("Give this text a title before saving it.");
+      return;
+    }
+
+    setSaveErrorMessage(null);
+
+    try {
+      const createdText = await createSavedText.mutateAsync({
+        title: saveTitle.trim(),
+        text: session.text,
+        tokens: session.tokens.map((token) => ({
+          surface: token.surface,
+          lemma: token.lemma,
+          reading: token.reading,
+          partOfSpeech: token.partOfSpeech,
+          definition: token.definition,
+          startIndex: token.startIndex,
+          endIndex: token.endIndex,
+        })),
+      });
+      setSavedText(createdText);
+    } catch (error) {
+      if (error instanceof ApiClientError) {
+        setSaveErrorMessage(error.message);
+        return;
+      }
+
+      setSaveErrorMessage("Something went wrong while saving this text.");
+    }
+  }
 
   if (!session) {
     return (
@@ -57,9 +102,50 @@ export function ReaderSessionView({
     <main>
       <p className="app-shell__eyebrow">Reader session</p>
       <h1>Analysis ready.</h1>
-      <p className="page-copy">
-        Session ID: {session.sessionId}
-      </p>
+      <p className="page-copy">Session ID: {session.sessionId}</p>
+      <section className="reader-save-panel">
+        <div>
+          <p className="reader-shell__eyebrow">Save to Library</p>
+          <h2>Keep this analyzed passage as a reusable study text.</h2>
+          <p className="page-copy">
+            Saved texts reopen from the stored analysis snapshot instead of forcing you to run the
+            parser again.
+          </p>
+        </div>
+        <div className="reader-save-panel__form">
+          <label className="reader-save-panel__label" htmlFor="save-text-title">
+            Library title
+          </label>
+          <input
+            id="save-text-title"
+            className="auth-input"
+            disabled={createSavedText.isPending || Boolean(savedText)}
+            maxLength={160}
+            placeholder="Norwegian Wood - Page 14"
+            value={saveTitle}
+            onChange={(event) => setSaveTitle(event.target.value)}
+          />
+          {saveErrorMessage ? <p className="auth-form__error">{saveErrorMessage}</p> : null}
+          {savedText ? (
+            <p className="auth-form__success">
+              Saved as <strong>{savedText.title}</strong>. You can now find it in your Library.
+            </p>
+          ) : null}
+          <div className="reader-save-panel__actions">
+            <button
+              type="button"
+              className="auth-submit"
+              disabled={createSavedText.isPending || Boolean(savedText)}
+              onClick={handleSaveText}
+            >
+              {createSavedText.isPending ? "Saving..." : savedText ? "Saved" : "Save text"}
+            </button>
+            <Link className="button-link button-link--secondary" href={routes.library}>
+              View Library
+            </Link>
+          </div>
+        </div>
+      </section>
       <ReaderShell
         panel={
           selectedToken ? (
