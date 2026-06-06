@@ -4,7 +4,7 @@ baseline_commit: da448eb
 
 # Story 2.1: Generate an analyzed reader session from pasted Japanese text
 
-Status: ready-for-dev
+Status: review
 
 ## Story
 
@@ -20,25 +20,25 @@ so that I can begin studying real material I care about.
 
 ## Tasks / Subtasks
 
-- [ ] Implement the first real backend reader-analysis flow (AC: 1, 2)
-  - [ ] Replace the current placeholder `/api/v1/reader/analyze` route with a real request/response flow using the existing reader schema contracts.
-  - [ ] Implement reader-domain orchestration in `services/reader/analysis.py` so route handlers stay thin and delegate to the language-engine boundary.
-  - [ ] Return a generated session identifier and a non-empty token list for normal Japanese input without coupling route code directly to parser internals.
-- [ ] Wire the language-engine boundary into the Reader flow without overreaching into later stories (AC: 1, 2)
-  - [ ] Extend the existing `LanguageEngineRegistry` and Japanese engine path so the reader flow calls the engine through the intended abstraction.
-  - [ ] Keep the initial token structure compatible with the current frontend reader types and the richer lexical-output work planned for Story `2.2`.
-  - [ ] Avoid leaking parser-specific logic into frontend components, route handlers, or unrelated utility files.
-- [ ] Build the first functional Reader submit flow in the frontend (AC: 1, 3)
-  - [ ] Replace the current static Reader textarea and fake link with a real submit flow that calls the backend and transitions into a reader session page.
-  - [ ] Preserve pasted text on the Reader surface while loading or after an analysis failure.
-  - [ ] Show calm loading and error states instead of dropping users into dead-end navigation.
-- [ ] Render the analyzed session in a minimal but real session view (AC: 1, 3)
-  - [ ] Load the structured reader result by session identifier or navigation state in a way that works with the current app-shell architecture.
-  - [ ] Display enough of the analyzed result to prove end-to-end session generation and tokenized output without prematurely implementing the final interactive reading experience from Stories `2.3` and `2.4`.
-- [ ] Add verification coverage for the first Reader slice (AC: 1, 2, 3)
-  - [ ] Add backend tests for successful analyze requests, entitlement enforcement, and invalid input behavior.
-  - [ ] Add frontend verification through lint/build and any focused component or flow coverage that is practical at this stage.
-  - [ ] Run the available verification commands after implementation and record any unavoidable gaps.
+- [x] Implement the first real backend reader-analysis flow (AC: 1, 2)
+  - [x] Replace the current placeholder `/api/v1/reader/analyze` route with a real request/response flow using the existing reader schema contracts.
+  - [x] Implement reader-domain orchestration in `services/reader/analysis.py` so route handlers stay thin and delegate to the language-engine boundary.
+  - [x] Return a generated session identifier and a non-empty token list for normal Japanese input without coupling route code directly to parser internals.
+- [x] Wire the language-engine boundary into the Reader flow without overreaching into later stories (AC: 1, 2)
+  - [x] Extend the existing `LanguageEngineRegistry` and Japanese engine path so the reader flow calls the engine through the intended abstraction.
+  - [x] Keep the initial token structure compatible with the current frontend reader types and the richer lexical-output work planned for Story `2.2`.
+  - [x] Avoid leaking parser-specific logic into frontend components, route handlers, or unrelated utility files.
+- [x] Build the first functional Reader submit flow in the frontend (AC: 1, 3)
+  - [x] Replace the current static Reader textarea and fake link with a real submit flow that calls the backend and transitions into a reader session page.
+  - [x] Preserve pasted text on the Reader surface while loading or after an analysis failure.
+  - [x] Show calm loading and error states instead of dropping users into dead-end navigation.
+- [x] Render the analyzed session in a minimal but real session view (AC: 1, 3)
+  - [x] Load the structured reader result by session identifier or navigation state in a way that works with the current app-shell architecture.
+  - [x] Display enough of the analyzed result to prove end-to-end session generation and tokenized output without prematurely implementing the final interactive reading experience from Stories `2.3` and `2.4`.
+- [x] Add verification coverage for the first Reader slice (AC: 1, 2, 3)
+  - [x] Add backend tests for successful analyze requests, entitlement enforcement, and invalid input behavior.
+  - [x] Add frontend verification through lint/build and any focused component or flow coverage that is practical at this stage.
+  - [x] Run the available verification commands after implementation and record any unavoidable gaps.
 
 ## Dev Notes
 
@@ -167,10 +167,27 @@ GPT-5 Codex
 
 ### Completion Notes List
 
-- Story `2.1` context was created after Epic 1 completed auth, entitlement, and Stripe access flows, so Reader work can assume a signed-in entitled user path already exists.
-- The current Reader backend and frontend are both still scaffold-level, making the end-to-end analyze round trip and first session rendering the core implementation tasks.
+- Replaced the scaffolded Reader analyze route with a real entitled-only request/response flow that returns a generated session ID, original text, and a non-empty token list through the language-engine boundary.
+- Added a lightweight first-pass Japanese tokenizer and updated the Japanese engine to return stable token records without overcommitting to the richer lexical detail planned for Story `2.2`.
+- Rebuilt the Reader frontend into a working analyze form and transient session view, preserving pasted text during loading and failure states and storing the returned session in browser session storage.
+- Added backend coverage for auth, entitlement, happy-path analysis, and invalid input behavior, and updated the old billing unlock test to match the new Reader contract.
+- Verification passed with `./.venv/bin/pytest`, `./.venv/bin/python -m compileall src/kotobuddy_api`, `npm --prefix frontend run lint`, and `npm --prefix frontend run build`.
 
 ### File List
 
 - _bmad-output/implementation-artifacts/2-1-generate-an-analyzed-reader-session-from-pasted-japanese-text.md
 - _bmad-output/implementation-artifacts/sprint-status.yaml
+- backend/src/kotobuddy_api/api/v1/reader.py
+- backend/src/kotobuddy_api/schemas/reader.py
+- backend/src/kotobuddy_api/services/language_engine/japanese/engine.py
+- backend/src/kotobuddy_api/services/language_engine/japanese/tokenizer.py
+- backend/src/kotobuddy_api/services/reader/analysis.py
+- backend/src/kotobuddy_api/tests/unit/test_billing.py
+- backend/src/kotobuddy_api/tests/unit/test_reader.py
+- frontend/src/app/(app)/reader/[sessionId]/page.tsx
+- frontend/src/app/(app)/reader/page.tsx
+- frontend/src/app/globals.css
+- frontend/src/features/reader/api/reader-client.ts
+- frontend/src/features/reader/components/reader-analyze-form.tsx
+- frontend/src/features/reader/components/reader-session-view.tsx
+- frontend/src/features/reader/lib/session-storage.ts

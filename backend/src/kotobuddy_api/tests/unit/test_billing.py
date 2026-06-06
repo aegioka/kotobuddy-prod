@@ -113,9 +113,15 @@ async def test_start_trial_activates_entitlement_and_unlocks_reader(client: Asyn
     assert status_response.status_code == 200
     assert status_response.json()["status"] == "trialing"
 
-    reader_response = await client.post("/api/v1/reader/analyze")
+    reader_response = await client.post(
+        "/api/v1/reader/analyze",
+        json={"text": "日本語を読みます。"},
+    )
     assert reader_response.status_code == 200
-    assert reader_response.json() == {"status": "not_implemented"}
+    payload = reader_response.json()
+    assert payload["sessionId"]
+    assert payload["text"] == "日本語を読みます。"
+    assert payload["tokens"]
 
 
 @pytest.mark.asyncio

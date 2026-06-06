@@ -599,9 +599,60 @@ input {
   background: rgba(247, 243, 234, 0.88);
 }
 
+.reader-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.reader-session {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(280px, 0.7fr);
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.reader-session__label {
+  margin: 0 0 0.75rem;
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.reader-session__text {
+  margin: 0;
+  white-space: pre-wrap;
+  line-height: 1.8;
+}
+
+.reader-session__tokens {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.reader-session__token {
+  display: grid;
+  gap: 0.2rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.reader-session__surface {
+  font-weight: 600;
+}
+
+.reader-session__meta {
+  color: var(--ink-secondary);
+  font-size: 0.95rem;
+}
+
 @media (max-width: 900px) {
   .hero__grid,
   .reader-shell,
+  .reader-session,
   .dashboard-grid,
   .marketing-grid,
   .marketing-band__grid,

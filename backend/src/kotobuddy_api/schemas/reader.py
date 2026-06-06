@@ -1,11 +1,23 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
-class AnalyzeTextRequest(BaseModel):
+def to_camel(value: str) -> str:
+    first, *rest = value.split("_")
+    return first + "".join(part.capitalize() for part in rest)
+
+
+class ReaderSchemaModel(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+        alias_generator=to_camel,
+    )
+
+
+class AnalyzeTextRequest(ReaderSchemaModel):
     text: str = Field(min_length=1, max_length=20000)
 
 
-class ReaderTokenResponse(BaseModel):
+class ReaderTokenResponse(ReaderSchemaModel):
     id: str
     surface: str
     lemma: str
@@ -14,7 +26,7 @@ class ReaderTokenResponse(BaseModel):
     definition: str | None = None
 
 
-class AnalyzeTextResponse(BaseModel):
+class AnalyzeTextResponse(ReaderSchemaModel):
     session_id: str
     text: str
     tokens: list[ReaderTokenResponse]

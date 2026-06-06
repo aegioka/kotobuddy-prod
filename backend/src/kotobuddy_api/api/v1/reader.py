@@ -1,12 +1,30 @@
 from fastapi import APIRouter, Depends
 
 from kotobuddy_api.api.dependencies.billing import require_active_entitlement
+from kotobuddy_api.schemas.reader import AnalyzeTextRequest, AnalyzeTextResponse, ReaderTokenResponse
+from kotobuddy_api.services.reader.analysis import analyze_reader_text
 
 router = APIRouter()
 
 
-@router.post("/analyze")
+@router.post("/analyze", response_model=AnalyzeTextResponse)
 async def analyze_text(
+    payload: AnalyzeTextRequest,
     _entitlement=Depends(require_active_entitlement),
-) -> dict[str, str]:
-    return {"status": "not_implemented"}
+) -> AnalyzeTextResponse:
+    analyzed_text = await analyze_reader_text(payload.text)
+    return AnalyzeTextResponse(
+        session_id=analyzed_text.session_id,
+        text=analyzed_text.text,
+        tokens=[
+            ReaderTokenResponse(
+                id=token.id,
+                surface=token.surface,
+                lemma=token.lemma,
+                reading=token.reading,
+                part_of_speech=token.part_of_speech,
+                definition=token.definition,
+            )
+            for token in analyzed_text.tokens
+        ],
+    )

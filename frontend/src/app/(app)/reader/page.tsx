@@ -1,5 +1,5 @@
 import { ReaderShell } from "@/components/reader/reader-shell";
-import { ButtonLink } from "@/components/ui/button-link";
+import { ReaderAnalyzeForm } from "@/features/reader/components/reader-analyze-form";
 
 export default function ReaderInputPage() {
   return (
@@ -7,20 +7,10 @@ export default function ReaderInputPage() {
       <p className="app-shell__eyebrow">Reader</p>
       <h1>Bring in the passage you actually want to read.</h1>
       <p className="page-copy">
-        The first implementation slice will wire this textarea to the language
-        engine and return an interactive study session.
+        Paste a Japanese passage and generate the first study-ready session without leaving the authenticated workspace.
       </p>
       <ReaderShell>
-        <label htmlFor="reader-input">Japanese text</label>
-        <textarea
-          className="reader-input"
-          id="reader-input"
-          placeholder="Paste Japanese text to begin."
-          rows={12}
-        />
-        <div className="hero__actions">
-          <ButtonLink href="/reader/pending">Analyze text</ButtonLink>
-        </div>
+        <ReaderAnalyzeForm />
       </ReaderShell>
     </main>
   );
