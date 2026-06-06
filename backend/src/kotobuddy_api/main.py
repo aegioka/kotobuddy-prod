@@ -5,6 +5,7 @@ from kotobuddy_api.api.errors.handlers import register_exception_handlers
 from kotobuddy_api.api.v1.router import api_router
 from kotobuddy_api.config.logging import configure_logging
 from kotobuddy_api.config.settings import get_settings
+from kotobuddy_api.middleware.rate_limit import RateLimitMiddleware
 from kotobuddy_api.middleware.request_context import RequestContextMiddleware
 from kotobuddy_api.middleware.security_headers import SecurityHeadersMiddleware
 
@@ -19,6 +20,7 @@ app = FastAPI(
 )
 
 app.add_middleware(RequestContextMiddleware)
+app.add_middleware(RateLimitMiddleware)
 app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(
     CORSMiddleware,

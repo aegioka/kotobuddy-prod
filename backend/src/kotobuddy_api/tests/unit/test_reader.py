@@ -9,6 +9,7 @@ from sqlalchemy.pool import StaticPool
 from kotobuddy_api.api.dependencies.db import db_session
 from kotobuddy_api.db import models  # noqa: F401
 from kotobuddy_api.db.base import Base
+from kotobuddy_api.services.language_engine.japanese.engine import JapaneseLanguageEngine
 from kotobuddy_api.main import app
 
 
@@ -117,3 +118,46 @@ async def test_reader_analyze_rejects_blank_text(client: AsyncClient) -> None:
 
     assert response.status_code == 422
     assert response.json()["code"] == "validation_error"
+
+
+@pytest.mark.asyncio
+async def test_reader_analysis_deduplicates_repeated_lookup_targets(monkeypatch) -> None:
+    engine = JapaneseLanguageEngine()
+    lookup_calls: list[tuple[str, str]] = []
+
+    def fake_lookup_entry(lemma: str, surface: str):
+        lookup_calls.append((lemma, surface))
+        return None
+
+    monkeypatch.setattr(
+        "kotobuddy_api.services.language_engine.japanese.engine.lookup_entry",
+        fake_lookup_entry,
+    )
+
+    await engine.analyze_text("日本語を読みます。日本語を読みます。")
+
+    repeated_read_calls = [call for call in lookup_calls if call == ("読む", "読み")]
+    assert len(repeated_read_calls) == 1
+
+
+@pytest.mark.asyncio
+async def test_reader_analyze_rate_limits_repeated_requests(client: AsyncClient) -> None:
+    await register_user(client)
+    await client.post("/api/v1/billing/trial/start")
+
+    for _ in range(6):
+        response = await client.post(
+            "/api/v1/reader/analyze",
+            json={"text": "日本語を読みます。"},
+        )
+        assert response.status_code == 200
+
+    throttled = await client.post(
+        "/api/v1/reader/analyze",
+        json={"text": "日本語を読みます。"},
+    )
+
+    assert throttled.status_code == 429
+    payload = throttled.json()
+    assert payload["code"] == "rate_limit_exceeded"
+    assert payload["details"]["bucket"] == "reader_analysis"

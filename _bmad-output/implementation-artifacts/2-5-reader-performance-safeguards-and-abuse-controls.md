@@ -4,7 +4,7 @@ baseline_commit: 5b22622
 
 # Story 2.5: Reader performance safeguards and abuse controls
 
-Status: ready-for-dev
+Status: review
 
 ## Story
 
@@ -19,20 +19,20 @@ so that the product stays responsive and affordable.
 
 ## Tasks / Subtasks
 
-- [ ] Add lookup-result deduplication inside the Reader analysis path (AC: 1)
-  - [ ] Reuse lexical lookup results for repeated tokens within the same analysis request instead of re-querying dictionary sources each time.
-  - [ ] Keep deduplication inside the Reader/language-engine backend path rather than pushing it into the frontend.
-  - [ ] Preserve the current Reader response contract and lexical output quality from Stories `2.1` through `2.4`.
-- [ ] Implement lightweight backend rate limiting for sensitive endpoints (AC: 2)
-  - [ ] Replace the current rate-limit placeholder with a real backend boundary mechanism suitable for v1 local and single-instance deployment.
-  - [ ] Apply limits to auth, billing, and reader analysis routes without breaking the current test and development flows.
-  - [ ] Return normalized API errors when limits are exceeded.
-- [ ] Strengthen operational diagnostics without leaking secrets (AC: 2)
-  - [ ] Ensure throttled or analysis-sensitive requests include request context useful for debugging, such as a request ID and limited route/bucket metadata.
-  - [ ] Avoid logging raw passwords, reset tokens, OAuth codes, or pasted user text bodies.
-- [ ] Verify safeguard behavior end to end (AC: 1, 2)
-  - [ ] Add backend tests for lookup deduplication behavior and rate-limit enforcement on at least one protected route family.
-  - [ ] Run the backend and frontend verification commands after implementation.
+- [x] Add lookup-result deduplication inside the Reader analysis path (AC: 1)
+  - [x] Reuse lexical lookup results for repeated tokens within the same analysis request instead of re-querying dictionary sources each time.
+  - [x] Keep deduplication inside the Reader/language-engine backend path rather than pushing it into the frontend.
+  - [x] Preserve the current Reader response contract and lexical output quality from Stories `2.1` through `2.4`.
+- [x] Implement lightweight backend rate limiting for sensitive endpoints (AC: 2)
+  - [x] Replace the current rate-limit placeholder with a real backend boundary mechanism suitable for v1 local and single-instance deployment.
+  - [x] Apply limits to auth, billing, and reader analysis routes without breaking the current test and development flows.
+  - [x] Return normalized API errors when limits are exceeded.
+- [x] Strengthen operational diagnostics without leaking secrets (AC: 2)
+  - [x] Ensure throttled or analysis-sensitive requests include request context useful for debugging, such as a request ID and limited route/bucket metadata.
+  - [x] Avoid logging raw passwords, reset tokens, OAuth codes, or pasted user text bodies.
+- [x] Verify safeguard behavior end to end (AC: 1, 2)
+  - [x] Add backend tests for lookup deduplication behavior and rate-limit enforcement on at least one protected route family.
+  - [x] Run the backend and frontend verification commands after implementation.
 
 ## Dev Notes
 
@@ -139,10 +139,18 @@ GPT-5 Codex
 
 ### Completion Notes List
 
-- Story `2.5` was created after the Reader vertical slice became functionally complete through `2.4`, making hardening and cost-protection the final Epic `2` concern.
-- The current rate-limit middleware is still only a placeholder, and lexical enrichment still has room for request-local deduplication, so both acceptance criteria remain actionable in the existing backend.
+- Replaced the placeholder rate-limit module with a real in-memory backend boundary middleware that protects auth, billing, and reader analysis routes, returns normalized `429` API errors, and emits request-ID-aware warning logs without logging sensitive request bodies.
+- Added request-local lexical lookup deduplication inside the Japanese language engine so repeated `(lemma, surface)` pairs reuse their resolved definition work within a single analysis request.
+- Added an autouse test reset for the in-memory limiter to keep unit tests isolated, plus new reader tests covering repeated lookup deduplication and reader-analysis throttling behavior.
+- Preserved the existing Reader response contract, lexical output, and frontend behavior while hardening the backend cost and abuse posture for the completed Reader vertical slice.
+- Verification passed with `./.venv/bin/pytest`, `./.venv/bin/python -m compileall src/kotobuddy_api`, `npm --prefix frontend run lint`, and `npm --prefix frontend run build`.
 
 ### File List
 
 - _bmad-output/implementation-artifacts/2-5-reader-performance-safeguards-and-abuse-controls.md
 - _bmad-output/implementation-artifacts/sprint-status.yaml
+- backend/src/kotobuddy_api/main.py
+- backend/src/kotobuddy_api/middleware/rate_limit.py
+- backend/src/kotobuddy_api/services/language_engine/japanese/engine.py
+- backend/src/kotobuddy_api/tests/conftest.py
+- backend/src/kotobuddy_api/tests/unit/test_reader.py
