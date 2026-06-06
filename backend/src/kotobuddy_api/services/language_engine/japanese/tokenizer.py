@@ -1,84 +1,53 @@
 from __future__ import annotations
 
-import unicodedata
+from dataclasses import dataclass
+from functools import lru_cache
+
+import ipadic
+from fugashi import GenericTagger
+
+from kotobuddy_api.services.language_engine.japanese.normalization import (
+    format_part_of_speech,
+    normalize_lemma,
+    normalize_reading,
+)
 
 
-SEPARATOR_SURFACES = {
-    " ",
-    "\n",
-    "\r",
-    "\t",
-    "　",
-    "。",
-    "、",
-    "！",
-    "？",
-    "「",
-    "」",
-    "（",
-    "）",
-    "(",
-    ")",
-    "『",
-    "』",
-    "・",
-    "…",
-    "—",
-    "―",
-    "〜",
-    "～",
-    "：",
-    ":",
-    "；",
-    ";",
-    "，",
-    ",",
-    "．",
-    ".",
-}
+@dataclass(slots=True)
+class ParsedJapaneseToken:
+    surface: str
+    lemma: str
+    reading: str | None
+    part_of_speech: str
 
 
-def classify_character(value: str) -> str:
-    if value in SEPARATOR_SURFACES:
-        return "separator"
-
-    name = unicodedata.name(value, "")
-    if "CJK UNIFIED IDEOGRAPH" in name:
-        return "kanji"
-    if "HIRAGANA" in name:
-        return "hiragana"
-    if "KATAKANA" in name or value == "ー":
-        return "katakana"
-    if value.isascii() and value.isalnum():
-        return "latin"
-
-    return "other"
+@lru_cache(maxsize=1)
+def get_tagger() -> GenericTagger:
+    return GenericTagger(ipadic.MECAB_ARGS)
 
 
-def tokenize_japanese_text(text: str) -> list[str]:
-    tokens: list[str] = []
-    current = ""
-    current_kind: str | None = None
+def tokenize_japanese_text(text: str) -> list[ParsedJapaneseToken]:
+    tokens: list[ParsedJapaneseToken] = []
 
-    for character in text:
-        kind = classify_character(character)
-        if kind == "separator":
-            if current:
-                tokens.append(current)
-                current = ""
-                current_kind = None
+    for word in get_tagger()(text):
+        feature = word.feature
+        primary_part = feature[0] if len(feature) > 0 else None
+        secondary_part = feature[1] if len(feature) > 1 else None
+
+        if primary_part == "記号":
             continue
 
-        if current and kind != current_kind:
-            tokens.append(current)
-            current = character
-            current_kind = kind
-            continue
+        lemma = normalize_lemma(feature[6] if len(feature) > 6 else None, word.surface)
+        reading = normalize_reading(feature[7] if len(feature) > 7 else None)
+        part_of_speech = format_part_of_speech(primary_part, secondary_part)
 
-        current += character
-        current_kind = kind
-
-    if current:
-        tokens.append(current)
+        tokens.append(
+            ParsedJapaneseToken(
+                surface=word.surface,
+                lemma=lemma,
+                reading=reading,
+                part_of_speech=part_of_speech,
+            )
+        )
 
     return tokens

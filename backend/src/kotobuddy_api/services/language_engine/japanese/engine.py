@@ -3,6 +3,8 @@ from kotobuddy_api.services.language_engine.base import (
     AnalyzedToken,
     LanguageEngine,
 )
+from kotobuddy_api.services.language_engine.japanese.definitions import format_learner_definition
+from kotobuddy_api.services.language_engine.japanese.dictionary import lookup_entry
 from kotobuddy_api.services.language_engine.japanese.tokenizer import tokenize_japanese_text
 
 
@@ -10,16 +12,16 @@ class JapaneseLanguageEngine(LanguageEngine):
     language_code = "ja"
 
     async def analyze_text(self, text: str) -> AnalyzedText:
-        token_surfaces = tokenize_japanese_text(text)
+        parsed_tokens = tokenize_japanese_text(text)
         tokens = [
             AnalyzedToken(
                 id=f"token-{index}",
-                surface=surface,
-                lemma=surface,
-                reading=None,
-                part_of_speech="unknown",
-                definition=None,
+                surface=token.surface,
+                lemma=token.lemma,
+                reading=token.reading,
+                part_of_speech=token.part_of_speech,
+                definition=format_learner_definition(lookup_entry(token.lemma, token.surface)),
             )
-            for index, surface in enumerate(token_surfaces, start=1)
+            for index, token in enumerate(parsed_tokens, start=1)
         ]
         return AnalyzedText(session_id="pending", text=text, tokens=tokens)

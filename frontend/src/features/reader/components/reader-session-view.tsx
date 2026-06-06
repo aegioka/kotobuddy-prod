@@ -49,8 +49,12 @@ export function ReaderSessionView({
               <li key={token.id} className="reader-session__token">
                 <span className="reader-session__surface">{token.surface}</span>
                 <span className="reader-session__meta">
-                  lemma: {token.lemma} · pos: {token.partOfSpeech}
+                  lemma: {token.lemma} · reading: {token.reading ?? "—"} · pos:{" "}
+                  {token.partOfSpeech}
                 </span>
+                {token.definition ? (
+                  <span className="reader-session__meta">{token.definition}</span>
+                ) : null}
               </li>
             ))}
           </ul>

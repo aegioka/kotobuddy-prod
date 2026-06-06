@@ -96,6 +96,13 @@ async def test_reader_analyze_returns_session_and_tokens_for_entitled_user(
     assert payload["tokens"]
     assert all("surface" in token for token in payload["tokens"])
 
+    target_token = next(token for token in payload["tokens"] if token["surface"] == "読み")
+    assert target_token["lemma"] == "読む"
+    assert target_token["reading"] == "ヨミ"
+    assert target_token["partOfSpeech"].startswith("verb")
+    assert target_token["definition"] is not None
+    assert "read" in target_token["definition"].lower()
+
 
 @pytest.mark.asyncio
 async def test_reader_analyze_rejects_blank_text(client: AsyncClient) -> None:

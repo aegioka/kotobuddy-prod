@@ -4,7 +4,7 @@ baseline_commit: 2ef34bb
 
 # Story 2.2: Language Engine tokenization and learner-friendly lexical output
 
-Status: ready-for-dev
+Status: review
 
 ## Story
 
@@ -19,20 +19,20 @@ so that I can understand what each selected word means without raw dictionary ov
 
 ## Tasks / Subtasks
 
-- [ ] Replace the temporary token placeholder flow with real Japanese lexical analysis (AC: 1, 2)
-  - [ ] Add the parser and dictionary dependencies needed for the backend language engine and install them into the local backend environment.
-  - [ ] Update the Japanese engine implementation so tokenization, lemma extraction, readings, and part-of-speech values come from the parser stack rather than the current heuristic fallback.
-  - [ ] Keep parser-specific setup and normalization isolated inside `services/language_engine/japanese/`.
-- [ ] Add learner-friendly lexical enrichment to analyzed tokens (AC: 1, 2)
-  - [ ] Extend the Japanese engine so each token includes a learner-friendly definition where one can be resolved.
-  - [ ] Normalize or trim raw dictionary output enough to avoid dumping noisy source data directly into the Reader response.
-  - [ ] Preserve stable response compatibility with the Reader contract created in Story `2.1`.
-- [ ] Strengthen the backend Reader tests around lexical output (AC: 1, 2)
-  - [ ] Add or update tests to assert that successful analysis returns non-empty surface, lemma, reading, part-of-speech, and definition values for representative Japanese input.
-  - [ ] Keep entitlement and transport concerns tested through the Reader route without duplicating parser logic in route tests.
-- [ ] Verify the upgraded lexical output end to end (AC: 1, 2)
-  - [ ] Run the backend and frontend verification commands after implementation.
-  - [ ] Record any unavoidable local-environment or dictionary-data caveats in the story record.
+- [x] Replace the temporary token placeholder flow with real Japanese lexical analysis (AC: 1, 2)
+  - [x] Add the parser and dictionary dependencies needed for the backend language engine and install them into the local backend environment.
+  - [x] Update the Japanese engine implementation so tokenization, lemma extraction, readings, and part-of-speech values come from the parser stack rather than the current heuristic fallback.
+  - [x] Keep parser-specific setup and normalization isolated inside `services/language_engine/japanese/`.
+- [x] Add learner-friendly lexical enrichment to analyzed tokens (AC: 1, 2)
+  - [x] Extend the Japanese engine so each token includes a learner-friendly definition where one can be resolved.
+  - [x] Normalize or trim raw dictionary output enough to avoid dumping noisy source data directly into the Reader response.
+  - [x] Preserve stable response compatibility with the Reader contract created in Story `2.1`.
+- [x] Strengthen the backend Reader tests around lexical output (AC: 1, 2)
+  - [x] Add or update tests to assert that successful analysis returns non-empty surface, lemma, reading, part-of-speech, and definition values for representative Japanese input.
+  - [x] Keep entitlement and transport concerns tested through the Reader route without duplicating parser logic in route tests.
+- [x] Verify the upgraded lexical output end to end (AC: 1, 2)
+  - [x] Run the backend and frontend verification commands after implementation.
+  - [x] Record any unavoidable local-environment or dictionary-data caveats in the story record.
 
 ## Dev Notes
 
@@ -155,10 +155,23 @@ GPT-5 Codex
 
 ### Completion Notes List
 
-- Story `2.2` was created after Story `2.1` established the Reader request/response path, transient session storage, and the initial language-engine integration boundary.
-- The current Japanese engine still uses a placeholder lexical implementation, making parser-backed token quality the main focus of this story.
+- Added the real local lexical stack to the backend environment: `fugashi`, `ipadic`, `jamdict`, and `jamdict-data`, all installed into the project `.venv` and committed through `pyproject.toml` and `uv.lock`.
+- Replaced the heuristic token splitter with a `fugashi`-backed tokenizer using `ipadic`, extracting surface, normalized lemma, reading, and part-of-speech values inside the Japanese language-engine boundary.
+- Added local `Jamdict` lookup and learner-friendly definition formatting so Reader tokens now include concise definitions without depending on any external web service.
+- Strengthened Reader route tests to assert real lexical output for representative Japanese input and updated the Reader session view to surface reading and definition data during the temporary token-list presentation.
+- Verification passed with `./.venv/bin/pytest`, `./.venv/bin/python -m compileall src/kotobuddy_api`, `npm --prefix frontend run lint`, and `npm --prefix frontend run build`.
+- Local-environment caveat: `Jamdict` definitions required the packaged `jamdict-data` dependency in addition to the `jamdict` library itself; that is now installed and tracked in the backend dependency set.
 
 ### File List
 
 - _bmad-output/implementation-artifacts/2-2-language-engine-tokenization-and-learner-friendly-lexical-output.md
 - _bmad-output/implementation-artifacts/sprint-status.yaml
+- backend/pyproject.toml
+- backend/src/kotobuddy_api/services/language_engine/japanese/definitions.py
+- backend/src/kotobuddy_api/services/language_engine/japanese/dictionary.py
+- backend/src/kotobuddy_api/services/language_engine/japanese/engine.py
+- backend/src/kotobuddy_api/services/language_engine/japanese/normalization.py
+- backend/src/kotobuddy_api/services/language_engine/japanese/tokenizer.py
+- backend/src/kotobuddy_api/tests/unit/test_reader.py
+- backend/uv.lock
+- frontend/src/features/reader/components/reader-session-view.tsx
