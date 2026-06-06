@@ -13,7 +13,7 @@ class JapaneseLanguageEngine(LanguageEngine):
 
     async def analyze_text(self, text: str) -> AnalyzedText:
         parsed_tokens = tokenize_japanese_text(text)
-        definition_cache: dict[tuple[str, str], str | None] = {}
+        definition_cache: dict[str, str | None] = {}
         tokens = [
             AnalyzedToken(
                 id=f"token-{index}",
@@ -37,9 +37,9 @@ class JapaneseLanguageEngine(LanguageEngine):
     def _resolve_definition(
         lemma: str,
         surface: str,
-        definition_cache: dict[tuple[str, str], str | None],
+        definition_cache: dict[str, str | None],
     ) -> str | None:
-        lookup_key = (lemma, surface)
+        lookup_key = lemma or surface
         if lookup_key not in definition_cache:
             definition_cache[lookup_key] = format_learner_definition(lookup_entry(lemma, surface))
 

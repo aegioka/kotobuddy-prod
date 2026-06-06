@@ -62,6 +62,8 @@ def reset_rate_limiter() -> None:
 def resolve_rate_limit_bucket(path: str) -> str | None:
     if path.startswith("/api/v1/auth"):
         return "auth"
+    if path.startswith("/api/v1/billing/webhooks/"):
+        return None
     if path.startswith("/api/v1/billing"):
         return "billing"
     if path == "/api/v1/reader/analyze":

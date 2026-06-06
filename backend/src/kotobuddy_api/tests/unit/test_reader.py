@@ -134,9 +134,9 @@ async def test_reader_analysis_deduplicates_repeated_lookup_targets(monkeypatch)
         fake_lookup_entry,
     )
 
-    await engine.analyze_text("日本語を読みます。日本語を読みます。")
+    await engine.analyze_text("日本語を読みます。読んだこともあります。")
 
-    repeated_read_calls = [call for call in lookup_calls if call == ("読む", "読み")]
+    repeated_read_calls = [call for call in lookup_calls if call[0] == "読む"]
     assert len(repeated_read_calls) == 1
 
 

@@ -146,6 +146,33 @@ async def test_stripe_webhook_rejects_invalid_signature(
 
 
 @pytest.mark.asyncio
+async def test_stripe_webhook_is_not_rate_limited_by_user_billing_bucket(
+    client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fake_construct_stripe_event(**_kwargs):
+        raise billing_routes.StripeIntegrationError("bad signature")
+
+    monkeypatch.setattr(
+        billing_routes,
+        "construct_stripe_event",
+        fake_construct_stripe_event,
+    )
+
+    last_response = None
+    for _ in range(15):
+        last_response = await client.post(
+            "/api/v1/billing/webhooks/stripe",
+            content=b"{}",
+            headers={"Stripe-Signature": "invalid"},
+        )
+
+    assert last_response is not None
+    assert last_response.status_code == 400
+    assert last_response.json()["code"] == "invalid_webhook_signature"
+
+
+@pytest.mark.asyncio
 async def test_stripe_webhook_reconciles_subscription_idempotently(client: AsyncClient) -> None:
     await register_user(client)
     await client.post("/api/v1/billing/trial/start")

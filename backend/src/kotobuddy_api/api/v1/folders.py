@@ -1,6 +1,7 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, status
 
 from kotobuddy_api.api.dependencies.billing import require_active_entitlement
+from kotobuddy_api.api.errors.handlers import ApiError
 
 router = APIRouter()
 
@@ -9,4 +10,8 @@ router = APIRouter()
 async def list_folders(
     _entitlement=Depends(require_active_entitlement),
 ) -> dict[str, str]:
-    return {"status": "not_implemented"}
+    raise ApiError(
+        code="feature_not_implemented",
+        message="Folder listing is not implemented yet.",
+        status_code=status.HTTP_501_NOT_IMPLEMENTED,
+    )
