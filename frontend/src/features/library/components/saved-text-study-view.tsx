@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
 import { ReaderShell } from "@/components/reader/reader-shell";
-import { useSavedText } from "@/features/library/hooks/use-library";
+import { useDeleteSavedText, useSavedText } from "@/features/library/hooks/use-library";
 import { ReaderInlineProse } from "@/features/reader/components/reader-inline-prose";
 import type { ReaderAnalysis } from "@/features/reader/types";
+import { ApiClientError } from "@/lib/api-client/errors";
 import { routes } from "@/lib/constants/routes";
 
 function formatSavedAt(value: string) {
@@ -17,8 +19,11 @@ function formatSavedAt(value: string) {
 }
 
 export function SavedTextStudyView({ textId }: { textId: string }) {
+  const router = useRouter();
   const { data, isLoading, isError, error } = useSavedText(textId);
+  const deleteSavedText = useDeleteSavedText();
   const [selectedTokenId, setSelectedTokenId] = useState<string | null>(null);
+  const [deleteErrorMessage, setDeleteErrorMessage] = useState<string | null>(null);
   const session = useMemo<ReaderAnalysis | null>(() => {
     if (!data) {
       return null;
@@ -59,6 +64,39 @@ export function SavedTextStudyView({ textId }: { textId: string }) {
 
   const selectedToken = session.tokens.find((token) => token.id === selectedTokenId) ?? null;
 
+  async function handleDelete() {
+    if (!data) {
+      setDeleteErrorMessage("This saved text is unavailable.");
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `Delete "${data.title}" from your library? The folder will remain in place.`,
+    );
+    if (!confirmed) {
+      return;
+    }
+
+    setDeleteErrorMessage(null);
+
+    try {
+      const response = await deleteSavedText.mutateAsync(textId);
+      if (response.folderId) {
+        router.push(`/library/folders/${response.folderId}`);
+        return;
+      }
+
+      router.push(routes.library);
+    } catch (mutationError) {
+      if (mutationError instanceof ApiClientError) {
+        setDeleteErrorMessage(mutationError.message);
+        return;
+      }
+
+      setDeleteErrorMessage("Something went wrong while deleting this saved text.");
+    }
+  }
+
   return (
     <main className="saved-text-page">
       <p className="app-shell__eyebrow">Saved text</p>
@@ -71,6 +109,20 @@ export function SavedTextStudyView({ textId }: { textId: string }) {
         This study view is rendered from the saved analysis snapshot, so reopening it does not
         force a new parser run.
       </p>
+      <div className="saved-text-page__actions">
+        <Link className="button-link button-link--secondary" href={routes.library}>
+          Back to Library
+        </Link>
+        <button
+          type="button"
+          className="danger-button"
+          disabled={deleteSavedText.isPending}
+          onClick={handleDelete}
+        >
+          {deleteSavedText.isPending ? "Deleting..." : "Delete saved text"}
+        </button>
+      </div>
+      {deleteErrorMessage ? <p className="auth-form__error">{deleteErrorMessage}</p> : null}
       <ReaderShell
         panel={
           selectedToken ? (

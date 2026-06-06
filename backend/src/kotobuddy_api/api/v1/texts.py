@@ -8,12 +8,14 @@ from kotobuddy_api.repositories.folders import FolderRepository
 from kotobuddy_api.repositories.saved_texts import SavedTextRepository
 from kotobuddy_api.schemas.texts import (
     CreateSavedTextRequest,
+    DeleteSavedTextResponse,
     SavedTextDetailResponse,
     SavedTextListResponse,
     SavedTextSummary,
     SavedTextTokenResponse,
 )
 from kotobuddy_api.services.library.saved_texts import (
+    delete_saved_text,
     get_saved_text_detail,
     list_saved_texts,
     resolve_folder_assignment,
@@ -124,4 +126,23 @@ async def get_text(
             )
             for token in snapshot.tokens
         ],
+    )
+
+
+@router.delete("/{text_id}", response_model=DeleteSavedTextResponse)
+async def delete_text(
+    text_id: str,
+    user_id: str = Depends(require_authenticated_user_id),
+    _entitlement=Depends(require_active_entitlement),
+    session: AsyncSession = Depends(db_session),
+) -> DeleteSavedTextResponse:
+    snapshot = await delete_saved_text(
+        SavedTextRepository(session),
+        user_id=user_id,
+        saved_text_id=text_id,
+    )
+    await session.commit()
+    return DeleteSavedTextResponse(
+        id=snapshot.id,
+        folder_id=snapshot.folder_id,
     )

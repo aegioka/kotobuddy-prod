@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createFolder,
   createSavedText,
+  deleteSavedText,
   getFolders,
   getSavedText,
   getSavedTexts,
@@ -52,6 +53,18 @@ export function useCreateFolder() {
     mutationFn: (payload: CreateFolderPayload) => createFolder(payload),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: [...queryKeys.library, "folders"] });
+    },
+  });
+}
+
+export function useDeleteSavedText() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (textId: string) => deleteSavedText(textId),
+    onSuccess: async (_response, textId) => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.library });
+      await queryClient.removeQueries({ queryKey: [...queryKeys.library, "text", textId] });
     },
   });
 }

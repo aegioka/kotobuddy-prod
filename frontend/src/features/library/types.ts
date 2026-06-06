@@ -30,6 +30,12 @@ export type SavedTextDetail = {
   tokens: ReaderToken[];
 };
 
+export type DeleteSavedTextResponse = {
+  status: "deleted";
+  id: string;
+  folderId: string | null;
+};
+
 export type FolderListResponse = {
   items: Folder[];
 };

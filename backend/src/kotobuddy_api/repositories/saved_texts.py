@@ -97,3 +97,24 @@ class SavedTextRepository:
         saved_text, folder_name = row
         saved_text.tokens.sort(key=lambda token: token.token_order)
         return saved_text, folder_name
+
+    async def delete_by_id_and_user_id(
+        self,
+        *,
+        saved_text_id: str,
+        user_id: str,
+    ) -> SavedText | None:
+        result = await self.session.execute(
+            select(SavedText)
+            .options(selectinload(SavedText.tokens))
+            .where(
+                SavedText.id == saved_text_id,
+                SavedText.user_id == user_id,
+            )
+        )
+        saved_text = result.scalar_one_or_none()
+        if saved_text is None:
+            return None
+
+        await self.session.delete(saved_text)
+        return saved_text

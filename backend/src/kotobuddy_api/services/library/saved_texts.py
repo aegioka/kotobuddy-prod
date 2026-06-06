@@ -43,6 +43,12 @@ class SavedTextDetailSnapshot:
     tokens: list[SavedTextTokenSnapshot]
 
 
+@dataclass(slots=True)
+class DeletedSavedTextSnapshot:
+    id: str
+    folder_id: str | None
+
+
 def validate_saved_text_payload(
     *,
     title: str,
@@ -166,6 +172,29 @@ async def get_saved_text_detail(
             )
             for token in saved_text.tokens
         ],
+    )
+
+
+async def delete_saved_text(
+    repository: SavedTextRepository,
+    *,
+    user_id: str,
+    saved_text_id: str,
+) -> DeletedSavedTextSnapshot:
+    saved_text = await repository.delete_by_id_and_user_id(
+        saved_text_id=saved_text_id,
+        user_id=user_id,
+    )
+    if saved_text is None:
+        raise ApiError(
+            code="saved_text_not_found",
+            message="The requested saved text could not be found.",
+            status_code=404,
+        )
+
+    return DeletedSavedTextSnapshot(
+        id=saved_text.id,
+        folder_id=saved_text.folder_id,
     )
 
 

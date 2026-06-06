@@ -67,3 +67,9 @@ class SavedTextDetailResponse(TextSchemaModel):
     folder_id: str | None
     folder_name: str | None
     tokens: list[SavedTextTokenResponse]
+
+
+class DeleteSavedTextResponse(TextSchemaModel):
+    status: str = "deleted"
+    id: str
+    folder_id: str | None

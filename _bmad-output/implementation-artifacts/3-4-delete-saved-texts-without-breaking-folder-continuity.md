@@ -4,7 +4,7 @@ baseline_commit: 9b5ed36
 
 # Story 3.4: Delete saved texts without breaking folder continuity
 
-Status: ready-for-dev
+Status: review
 
 ## Story
 
@@ -19,17 +19,17 @@ so that my archive stays useful without forcing me to delete entire folders.
 
 ## Tasks / Subtasks
 
-- [ ] Add backend saved-text deletion with ownership enforcement (AC: 1, 2)
-  - [ ] Add delete behavior for a saved text by ID scoped to `user_id`.
-  - [ ] Preserve folder records when their texts are deleted.
-  - [ ] Return normalized errors for foreign or missing saved-text deletion attempts.
-- [ ] Add a user-facing delete flow (AC: 1)
-  - [ ] Add a delete action to the saved-text detail view.
-  - [ ] Redirect the user cleanly after deletion while preserving folder continuity.
-  - [ ] Invalidate or refresh Library data so removed texts disappear from grouped views.
-- [ ] Verify deletion behavior end to end (AC: 1, 2)
-  - [ ] Add backend tests for successful owned deletion and rejected foreign deletion.
-  - [ ] Run backend and frontend verification commands after implementation.
+- [x] Add backend saved-text deletion with ownership enforcement (AC: 1, 2)
+  - [x] Add delete behavior for a saved text by ID scoped to `user_id`.
+  - [x] Preserve folder records when their texts are deleted.
+  - [x] Return normalized errors for foreign or missing saved-text deletion attempts.
+- [x] Add a user-facing delete flow (AC: 1)
+  - [x] Add a delete action to the saved-text detail view.
+  - [x] Redirect the user cleanly after deletion while preserving folder continuity.
+  - [x] Invalidate or refresh Library data so removed texts disappear from grouped views.
+- [x] Verify deletion behavior end to end (AC: 1, 2)
+  - [x] Add backend tests for successful owned deletion and rejected foreign deletion.
+  - [x] Run backend and frontend verification commands after implementation.
 
 ## Dev Notes
 
@@ -137,8 +137,21 @@ GPT-5 Codex
 ### Completion Notes List
 
 - Story `3.4` was created immediately after Story `3.3`, so deletion can be layered onto the real saved-text detail and folder archive surfaces.
+- Saved-text detail views now include deletion, and successful deletes redirect back into the surviving archive context while preserving folders.
+- Backend deletion now enforces saved-text ownership and leaves folder rows intact even when their text count reaches zero.
+- Verification passed with `./.venv/bin/pytest`, `./.venv/bin/python -m compileall src/kotobuddy_api`, `npm --prefix frontend run lint`, and `npm --prefix frontend run build`.
 
 ### File List
 
 - _bmad-output/implementation-artifacts/3-4-delete-saved-texts-without-breaking-folder-continuity.md
 - _bmad-output/implementation-artifacts/sprint-status.yaml
+- backend/src/kotobuddy_api/api/v1/texts.py
+- backend/src/kotobuddy_api/repositories/saved_texts.py
+- backend/src/kotobuddy_api/schemas/texts.py
+- backend/src/kotobuddy_api/services/library/saved_texts.py
+- backend/src/kotobuddy_api/tests/unit/test_texts.py
+- frontend/src/app/globals.css
+- frontend/src/features/library/api/library-client.ts
+- frontend/src/features/library/components/saved-text-study-view.tsx
+- frontend/src/features/library/hooks/use-library.ts
+- frontend/src/features/library/types.ts

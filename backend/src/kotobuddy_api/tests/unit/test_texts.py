@@ -269,3 +269,43 @@ async def test_list_saved_texts_can_filter_by_folder(client: AsyncClient) -> Non
     assert len(items) == 1
     assert items[0]["folderId"] == first_folder["id"]
     assert items[0]["title"] == "Norwegian Wood - Page 14"
+
+
+@pytest.mark.asyncio
+async def test_delete_saved_text_removes_text_but_preserves_folder(client: AsyncClient) -> None:
+    await register_and_entitle_user(client, "reader@example.com")
+    folder = await create_folder(client, "Norwegian Wood")
+    payload = build_saved_text_payload()
+    payload["folderId"] = folder["id"]
+    create_response = await client.post("/api/v1/texts", json=payload)
+    saved_text_id = create_response.json()["id"]
+
+    delete_response = await client.delete(f"/api/v1/texts/{saved_text_id}")
+
+    assert delete_response.status_code == 200
+    assert delete_response.json()["status"] == "deleted"
+    assert delete_response.json()["folderId"] == folder["id"]
+
+    texts_response = await client.get("/api/v1/texts")
+    assert texts_response.status_code == 200
+    assert texts_response.json()["items"] == []
+
+    folders_response = await client.get("/api/v1/folders")
+    assert folders_response.status_code == 200
+    assert folders_response.json()["items"][0]["id"] == folder["id"]
+    assert folders_response.json()["items"][0]["textCount"] == 0
+
+
+@pytest.mark.asyncio
+async def test_delete_saved_text_rejects_foreign_owner(client: AsyncClient) -> None:
+    await register_and_entitle_user(client, "reader@example.com")
+    create_response = await client.post("/api/v1/texts", json=build_saved_text_payload())
+    saved_text_id = create_response.json()["id"]
+    await client.post("/api/v1/auth/logout")
+
+    await register_and_entitle_user(client, "other@example.com")
+
+    delete_response = await client.delete(f"/api/v1/texts/{saved_text_id}")
+
+    assert delete_response.status_code == 404
+    assert delete_response.json()["code"] == "saved_text_not_found"
