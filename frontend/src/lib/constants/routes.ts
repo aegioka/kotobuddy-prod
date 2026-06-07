@@ -11,5 +11,6 @@ export const routes = {
   library: "/library",
   flashcards: "/flashcards",
   review: "/review",
+  accountSettings: "/settings/account",
   billingSettings: "/settings/billing",
 };

@@ -98,7 +98,6 @@ async def test_portal_endpoint_returns_hosted_url(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     await register_user(client)
-    await client.post("/api/v1/billing/trial/start")
 
     session_factory = app.state.test_session_factory
     async with session_factory() as session:
@@ -175,7 +174,6 @@ async def test_stripe_webhook_is_not_rate_limited_by_user_billing_bucket(
 @pytest.mark.asyncio
 async def test_stripe_webhook_reconciles_subscription_idempotently(client: AsyncClient) -> None:
     await register_user(client)
-    await client.post("/api/v1/billing/trial/start")
 
     fake_event = {
         "id": "evt_test_1",

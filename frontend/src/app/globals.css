@@ -441,6 +441,84 @@ input {
   margin-top: 2rem;
 }
 
+.account-settings {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.account-settings__header {
+  max-width: 42rem;
+}
+
+.account-settings__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.account-settings__card {
+  display: grid;
+  gap: 0.9rem;
+  padding: 1.4rem;
+  background: rgba(255, 250, 242, 0.95);
+  border: 1px solid rgba(215, 205, 191, 0.96);
+  border-radius: 24px;
+  box-shadow: var(--shadow-soft);
+}
+
+.account-settings__card--wide {
+  grid-column: 1 / -1;
+}
+
+.account-settings__eyebrow {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.account-settings__title {
+  margin: 0;
+  font-size: 1.8rem;
+}
+
+.account-settings__copy {
+  margin: 0;
+  color: var(--ink-secondary);
+}
+
+.account-settings__meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem 1rem;
+  margin: 0;
+}
+
+.account-settings__meta div {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.account-settings__meta dt {
+  color: var(--ink-muted);
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.account-settings__meta dd {
+  margin: 0;
+  color: var(--ink-primary);
+}
+
+.account-settings__actions {
+  display: flex;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
 .dashboard-card {
   display: block;
   background: rgba(255, 250, 242, 0.94);
@@ -1074,6 +1152,7 @@ input {
   .reader-shell,
   .reader-session,
   .dashboard-grid,
+  .account-settings__grid,
   .marketing-grid,
   .marketing-band__grid,
   .walkthrough-grid,
@@ -1105,7 +1184,8 @@ input {
     align-items: flex-start;
   }
 
-  .reader-token-detail__grid {
+  .reader-token-detail__grid,
+  .account-settings__meta {
     grid-template-columns: 1fr;
   }
 

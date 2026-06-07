@@ -16,6 +16,7 @@ from kotobuddy_api.db import models  # noqa: F401
 from kotobuddy_api.db.base import Base
 from kotobuddy_api.db.models.oauth_account import OAuthAccount
 from kotobuddy_api.db.models.password_reset_token import PasswordResetToken
+from kotobuddy_api.db.models.subscription import Subscription
 from kotobuddy_api.db.models.user import User
 from kotobuddy_api.integrations.email.sender import EmailDeliveryResult
 from kotobuddy_api.integrations.oauth.google import (
@@ -25,7 +26,9 @@ from kotobuddy_api.integrations.oauth.google import (
 )
 from kotobuddy_api.main import app
 from kotobuddy_api.services.auth.oauth_google import OAuthCallbackOutcome, build_oauth_state
+from kotobuddy_api.repositories.sessions import SessionRepository
 from kotobuddy_api.services.auth import password_reset as password_reset_service
+from kotobuddy_api.services.auth.sessions import issue_session
 from kotobuddy_api.config.security import get_session_cookie_config
 
 
@@ -62,12 +65,20 @@ async def client() -> AsyncClient:
 async def create_google_only_user(email: str) -> None:
     session_factory = app.state.test_session_factory
     async with session_factory() as session:
+        user = User(
+            id="google-only-user",
+            email=email,
+            password_hash=None,
+            display_name="Google Only",
+        )
+        session.add(user)
         session.add(
-            User(
-                id="google-only-user",
+            OAuthAccount(
+                id="google-only-oauth-link",
+                user_id=user.id,
+                provider="google",
+                provider_subject="google-only-subject",
                 email=email,
-                password_hash=None,
-                display_name="Google Only",
             )
         )
         await session.commit()
@@ -91,6 +102,15 @@ async def test_register_creates_account_and_session_cookie(client: AsyncClient) 
     assert payload["sessionExpiresAt"]
     assert "kotobuddy_session=" in response.headers["set-cookie"]
     assert "HttpOnly" in response.headers["set-cookie"]
+
+    session_factory = app.state.test_session_factory
+    async with session_factory() as session:
+        subscriptions = (await session.execute(select(Subscription))).scalars().all()
+
+    assert len(subscriptions) == 1
+    assert subscriptions[0].status == "trialing"
+    assert subscriptions[0].trial_started_at is not None
+    assert subscriptions[0].current_period_ends_at is not None
 
 
 @pytest.mark.asyncio
@@ -130,6 +150,55 @@ async def test_login_returns_session_cookie_for_existing_local_account(
     assert response.status_code == 200
     assert response.json()["user"]["email"] == "reader@example.com"
     assert "kotobuddy_session=" in response.headers["set-cookie"]
+
+
+@pytest.mark.asyncio
+async def test_me_settings_returns_local_account_metadata(client: AsyncClient) -> None:
+    await client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "reader@example.com",
+            "password": "very-secret-pass",
+            "displayName": "Reader",
+        },
+    )
+
+    response = await client.get("/api/v1/me/settings")
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["email"] == "reader@example.com"
+    assert payload["displayName"] == "Reader"
+    assert payload["hasPasswordLogin"] is True
+    assert payload["authProviders"] == []
+    assert payload["createdAt"]
+
+
+@pytest.mark.asyncio
+async def test_me_settings_returns_google_only_account_metadata(client: AsyncClient) -> None:
+    await create_google_only_user("google-only@example.com")
+    session_factory = app.state.test_session_factory
+    settings = get_settings()
+    async with session_factory() as session:
+        issued_session = await issue_session(
+            SessionRepository(session),
+            user_id="google-only-user",
+            settings=settings,
+        )
+        await session.commit()
+
+    cookie_config = get_session_cookie_config(settings)
+    client.cookies.set(cookie_config.name, issued_session.token)
+
+    response = await client.get("/api/v1/me/settings")
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["email"] == "google-only@example.com"
+    assert payload["displayName"] == "Google Only"
+    assert payload["hasPasswordLogin"] is False
+    assert payload["authProviders"] == ["google"]
+    assert payload["createdAt"]
 
 
 @pytest.mark.asyncio
@@ -387,6 +456,7 @@ async def test_google_callback_creates_unified_account_and_session_cookie(
     async with session_factory() as session:
         users = (await session.execute(select(User))).scalars().all()
         oauth_accounts = (await session.execute(select(OAuthAccount))).scalars().all()
+        subscriptions = (await session.execute(select(Subscription))).scalars().all()
 
     assert len(users) == 1
     assert users[0].email == "reader@example.com"
@@ -394,6 +464,9 @@ async def test_google_callback_creates_unified_account_and_session_cookie(
     assert len(oauth_accounts) == 1
     assert oauth_accounts[0].provider == "google"
     assert oauth_accounts[0].user_id == users[0].id
+    assert len(subscriptions) == 1
+    assert subscriptions[0].user_id == users[0].id
+    assert subscriptions[0].status == "trialing"
 
 
 @pytest.mark.asyncio
@@ -439,12 +512,14 @@ async def test_google_callback_links_existing_local_account_by_email(
     async with session_factory() as session:
         users = (await session.execute(select(User))).scalars().all()
         oauth_accounts = (await session.execute(select(OAuthAccount))).scalars().all()
+        subscriptions = (await session.execute(select(Subscription))).scalars().all()
 
     assert len(users) == 1
     assert users[0].id == existing_user_id
     assert users[0].password_hash is not None
     assert len(oauth_accounts) == 1
     assert oauth_accounts[0].user_id == existing_user_id
+    assert len(subscriptions) == 1
 
 
 @pytest.mark.asyncio

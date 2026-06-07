@@ -55,9 +55,6 @@ async def register_and_entitle_user(client: AsyncClient, email: str) -> None:
     )
     assert response.status_code == 201
 
-    trial_response = await client.post("/api/v1/billing/trial/start")
-    assert trial_response.status_code == 201
-
 
 def build_saved_text_payload() -> dict[str, object]:
     return {

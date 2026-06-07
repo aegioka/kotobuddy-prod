@@ -15,6 +15,7 @@ from kotobuddy_api.integrations.oauth.google import (
     GoogleOAuthError,
 )
 from kotobuddy_api.repositories.oauth_accounts import OAuthAccountRepository
+from kotobuddy_api.repositories.subscriptions import SubscriptionRepository
 from kotobuddy_api.repositories.sessions import SessionRepository
 from kotobuddy_api.repositories.users import UserRepository
 from kotobuddy_api.repositories.password_reset_tokens import PasswordResetTokenRepository
@@ -45,6 +46,7 @@ from kotobuddy_api.services.auth.oauth_google import (
     sanitize_frontend_origin,
 )
 from kotobuddy_api.services.auth.sessions import invalidate_session, issue_session
+from kotobuddy_api.services.billing.entitlements import start_trial
 
 router = APIRouter()
 
@@ -158,6 +160,7 @@ async def register(
 ) -> AuthSessionResponse:
     user_repository = UserRepository(session)
     user = await register_local_account(user_repository, payload)
+    await start_trial(SubscriptionRepository(session), user_id=user.id)
     issued_session = await issue_session(
         SessionRepository(session),
         user_id=user.id,
@@ -258,11 +261,14 @@ async def google_callback(
             redirect_uri=str(request.url_for("google_callback")),
             settings=settings,
         )
-        user = await resolve_google_user(
+        resolution = await resolve_google_user(
             UserRepository(session),
             OAuthAccountRepository(session),
             profile=callback.profile,
         )
+        user = resolution.user
+        if resolution.created_new_user:
+            await start_trial(SubscriptionRepository(session), user_id=user.id)
         issued_session = await issue_session(
             SessionRepository(session),
             user_id=user.id,

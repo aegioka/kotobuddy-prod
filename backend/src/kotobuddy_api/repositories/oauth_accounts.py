@@ -40,6 +40,12 @@ class OAuthAccountRepository:
         )
         return result.scalar_one_or_none()
 
+    async def list_by_user_id(self, *, user_id: str) -> list[OAuthAccount]:
+        result = await self.session.execute(
+            select(OAuthAccount).where(OAuthAccount.user_id == user_id)
+        )
+        return list(result.scalars().all())
+
     async def create_link(
         self,
         *,

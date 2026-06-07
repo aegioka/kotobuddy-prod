@@ -67,3 +67,12 @@ class AuthSessionResponse(AuthSchemaModel):
 
 class LogoutResponse(AuthSchemaModel):
     status: str = "logged_out"
+
+
+class AccountSettingsResponse(AuthSchemaModel):
+    id: str
+    email: EmailStr
+    display_name: str | None
+    has_password_login: bool
+    auth_providers: list[str]
+    created_at: datetime

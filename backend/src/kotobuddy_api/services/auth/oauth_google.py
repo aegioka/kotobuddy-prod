@@ -8,6 +8,7 @@ import hmac
 import json
 
 from kotobuddy_api.config.settings import Settings
+from kotobuddy_api.db.models.user import User
 from kotobuddy_api.integrations.oauth.google import (
     GoogleOAuthError,
     GoogleOAuthProfile,
@@ -185,6 +186,7 @@ async def resolve_google_user(
     *,
     profile: GoogleOAuthProfile,
 ):
+    created_new_user = False
     normalized_email = normalize_email(profile.email)
     existing_link = await oauth_repository.get_by_provider_subject(
         provider=GOOGLE_PROVIDER,
@@ -194,7 +196,7 @@ async def resolve_google_user(
         user = await user_repository.get_by_id(existing_link.user_id)
         if user is None:
             raise GoogleOAuthError("Google sign-in could not be completed.")
-        return user
+        return GoogleUserResolution(user=user, created_new_user=False)
 
     user = await user_repository.get_by_email(normalized_email)
     if user is None:
@@ -203,6 +205,7 @@ async def resolve_google_user(
             password_hash=None,
             display_name=normalize_display_name(profile.display_name),
         )
+        created_new_user = True
 
     existing_provider_link = await oauth_repository.get_by_user_id_and_provider(
         user_id=user.id,
@@ -216,4 +219,10 @@ async def resolve_google_user(
             email=normalized_email,
         )
 
-    return user
+    return GoogleUserResolution(user=user, created_new_user=created_new_user)
+
+
+@dataclass(frozen=True, slots=True)
+class GoogleUserResolution:
+    user: User
+    created_new_user: bool

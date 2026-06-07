@@ -1,14 +1,18 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
+
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
 from kotobuddy_api.api.dependencies.db import db_session
 from kotobuddy_api.db import models  # noqa: F401
 from kotobuddy_api.db.base import Base
+from kotobuddy_api.db.models.subscription import Subscription
 from kotobuddy_api.services.language_engine.japanese.engine import JapaneseLanguageEngine
 from kotobuddy_api.main import app
 
@@ -30,6 +34,7 @@ async def client() -> AsyncClient:
             yield session
 
     app.dependency_overrides[db_session] = override_db_session
+    app.state.test_session_factory = session_factory
 
     async with AsyncClient(
         transport=ASGITransport(app=app),
@@ -38,6 +43,7 @@ async def client() -> AsyncClient:
         yield test_client
 
     app.dependency_overrides.clear()
+    delattr(app.state, "test_session_factory")
     await engine.dispose()
 
 
@@ -65,8 +71,14 @@ async def test_reader_analyze_requires_authentication(client: AsyncClient) -> No
 
 
 @pytest.mark.asyncio
-async def test_reader_analyze_requires_entitlement(client: AsyncClient) -> None:
+async def test_reader_analyze_requires_unexpired_entitlement(client: AsyncClient) -> None:
     await register_user(client)
+
+    session_factory = app.state.test_session_factory
+    async with session_factory() as session:
+        subscription = (await session.execute(select(Subscription))).scalar_one()
+        subscription.current_period_ends_at = datetime.now(UTC) - timedelta(minutes=1)
+        await session.commit()
 
     response = await client.post(
         "/api/v1/reader/analyze",
@@ -82,7 +94,6 @@ async def test_reader_analyze_returns_session_and_tokens_for_entitled_user(
     client: AsyncClient,
 ) -> None:
     await register_user(client)
-    await client.post("/api/v1/billing/trial/start")
 
     response = await client.post(
         "/api/v1/reader/analyze",
@@ -109,7 +120,6 @@ async def test_reader_analyze_returns_session_and_tokens_for_entitled_user(
 @pytest.mark.asyncio
 async def test_reader_analyze_rejects_blank_text(client: AsyncClient) -> None:
     await register_user(client)
-    await client.post("/api/v1/billing/trial/start")
 
     response = await client.post(
         "/api/v1/reader/analyze",
@@ -143,7 +153,6 @@ async def test_reader_analysis_deduplicates_repeated_lookup_targets(monkeypatch)
 @pytest.mark.asyncio
 async def test_reader_analyze_rate_limits_repeated_requests(client: AsyncClient) -> None:
     await register_user(client)
-    await client.post("/api/v1/billing/trial/start")
 
     for _ in range(6):
         response = await client.post(

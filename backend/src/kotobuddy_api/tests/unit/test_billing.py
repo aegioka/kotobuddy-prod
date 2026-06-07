@@ -67,51 +67,62 @@ async def test_billing_status_requires_authentication(client: AsyncClient) -> No
 
 
 @pytest.mark.asyncio
-async def test_billing_status_defaults_to_inactive_before_trial(client: AsyncClient) -> None:
+async def test_billing_status_defaults_to_active_trial_after_registration(
+    client: AsyncClient,
+) -> None:
     await register_user(client)
 
     response = await client.get("/api/v1/billing/status")
 
     assert response.status_code == 200
     assert response.json() == {
-        "status": "inactive",
-        "currentPeriodEndsAt": None,
-        "canStartTrial": True,
+        "status": "trialing",
+        "currentPeriodEndsAt": response.json()["currentPeriodEndsAt"],
+        "canStartTrial": False,
         "hasStripeCustomer": False,
-        "isEntitled": False,
+        "isEntitled": True,
     }
+    assert response.json()["currentPeriodEndsAt"] is not None
 
 
 @pytest.mark.asyncio
-async def test_reader_api_denies_authenticated_user_without_entitlement(client: AsyncClient) -> None:
+async def test_reader_api_denies_authenticated_user_with_expired_entitlement(
+    client: AsyncClient,
+) -> None:
     await register_user(client)
 
-    response = await client.post("/api/v1/reader/analyze")
+    session_factory = app.state.test_session_factory
+    async with session_factory() as session:
+        subscription = (await session.execute(select(Subscription))).scalar_one()
+        subscription.current_period_ends_at = datetime.now(UTC) - timedelta(minutes=1)
+        await session.commit()
+
+    response = await client.post(
+        "/api/v1/reader/analyze",
+        json={"text": "日本語を読みます。"},
+    )
 
     assert response.status_code == 403
     assert response.json()["code"] == "entitlement_required"
     assert response.json()["details"] == {
-        "status": "inactive",
-        "can_start_trial": True,
+        "status": "expired",
+        "can_start_trial": False,
     }
 
 
 @pytest.mark.asyncio
-async def test_start_trial_activates_entitlement_and_unlocks_reader(client: AsyncClient) -> None:
+async def test_registration_activates_entitlement_and_unlocks_reader(
+    client: AsyncClient,
+) -> None:
     await register_user(client)
-
-    trial_response = await client.post("/api/v1/billing/trial/start")
-
-    assert trial_response.status_code == 201
-    assert trial_response.json()["status"] == "trialing"
-    assert trial_response.json()["canStartTrial"] is False
-    assert trial_response.json()["hasStripeCustomer"] is False
-    assert trial_response.json()["isEntitled"] is True
-    assert trial_response.json()["currentPeriodEndsAt"] is not None
 
     status_response = await client.get("/api/v1/billing/status")
     assert status_response.status_code == 200
     assert status_response.json()["status"] == "trialing"
+    assert status_response.json()["canStartTrial"] is False
+    assert status_response.json()["hasStripeCustomer"] is False
+    assert status_response.json()["isEntitled"] is True
+    assert status_response.json()["currentPeriodEndsAt"] is not None
 
     reader_response = await client.post(
         "/api/v1/reader/analyze",
@@ -127,8 +138,6 @@ async def test_start_trial_activates_entitlement_and_unlocks_reader(client: Asyn
 @pytest.mark.asyncio
 async def test_expired_trial_remains_inactive_and_cannot_restart(client: AsyncClient) -> None:
     await register_user(client)
-    trial_response = await client.post("/api/v1/billing/trial/start")
-    assert trial_response.status_code == 201
 
     session_factory = app.state.test_session_factory
     async with session_factory() as session:
@@ -146,3 +155,13 @@ async def test_expired_trial_remains_inactive_and_cannot_restart(client: AsyncCl
     retry_response = await client.post("/api/v1/billing/trial/start")
     assert retry_response.status_code == 409
     assert retry_response.json()["code"] == "trial_already_used"
+
+
+@pytest.mark.asyncio
+async def test_start_trial_rejects_when_trial_is_already_active(client: AsyncClient) -> None:
+    await register_user(client)
+
+    response = await client.post("/api/v1/billing/trial/start")
+
+    assert response.status_code == 409
+    assert response.json()["code"] == "entitlement_already_active"

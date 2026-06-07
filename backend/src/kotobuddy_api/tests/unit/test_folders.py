@@ -51,9 +51,6 @@ async def register_and_entitle_user(client: AsyncClient, email: str) -> None:
     )
     assert response.status_code == 201
 
-    trial_response = await client.post("/api/v1/billing/trial/start")
-    assert trial_response.status_code == 201
-
 
 @pytest.mark.asyncio
 async def test_create_folder_returns_user_owned_summary(client: AsyncClient) -> None:
