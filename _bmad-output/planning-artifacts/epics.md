@@ -311,6 +311,34 @@ So that I can continue using Kotobuddy without manual billing support.
 **Then** I can launch a Stripe customer portal session
 **And** the UI shows respectful billing-state messaging consistent with the UX spec.
 
+### Story 1.7: Account settings, self-service access management, and automatic trial provisioning
+
+As an authenticated account holder,
+I want my account to come online with trial access and a real settings surface,
+So that I can immediately use Kotobuddy and manage password or billing details without founder intervention.
+
+**Acceptance Criteria:**
+
+**Given** I create a new local account or complete first-time Google sign-in
+**When** account creation succeeds
+**Then** the backend automatically provisions the seven-day trial subscription record
+**And** the new account becomes entitled without requiring a second manual trial-start action.
+
+**Given** I open account settings while authenticated
+**When** the page loads successfully
+**Then** I see my profile identity, authentication method, and current access state
+**And** I can reach the correct self-service actions for password recovery and billing management from that surface instead of a placeholder page.
+
+**Given** my account uses Google-only authentication
+**When** I open account settings
+**Then** the UI explains that password login is not enabled for that account
+**And** it avoids showing dead-end password controls while still exposing billing and account-context actions.
+
+**Given** billing or account data is temporarily unavailable
+**When** the settings surface cannot load one part of the page
+**Then** it shows clear recovery messaging and retry-safe actions
+**And** it never collapses into an empty shell or misleading blank state.
+
 ## Epic 2: Interactive Reader for Self-Supplied Japanese Text
 
 Entitled users can paste Japanese text, generate a study-ready reading session, inspect tokens inline, and receive fast, learner-friendly analysis through the Reader.
