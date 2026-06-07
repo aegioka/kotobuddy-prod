@@ -26,6 +26,7 @@ from kotobuddy_api.integrations.oauth.google import (
 from kotobuddy_api.main import app
 from kotobuddy_api.services.auth.oauth_google import OAuthCallbackOutcome, build_oauth_state
 from kotobuddy_api.services.auth import password_reset as password_reset_service
+from kotobuddy_api.config.security import get_session_cookie_config
 
 
 @pytest_asyncio.fixture
@@ -558,3 +559,31 @@ def test_production_settings_reject_localhost_frontend_url() -> None:
             frontend_url="http://localhost:3000",
             session_secret="secret",
         )
+
+
+def test_production_cookie_domain_uses_parent_domain() -> None:
+    settings = Settings(
+        app_env="production",
+        frontend_url="https://kotobuddy.com",
+        cors_origins="https://kotobuddy.com,https://www.kotobuddy.com",
+        session_secret="secret",
+        secure_cookies=True,
+    )
+
+    cookie_config = get_session_cookie_config(settings)
+
+    assert cookie_config.domain == "kotobuddy.com"
+
+
+def test_production_cookie_domain_strips_www_prefix() -> None:
+    settings = Settings(
+        app_env="production",
+        frontend_url="https://www.kotobuddy.com",
+        cors_origins="https://www.kotobuddy.com",
+        session_secret="secret",
+        secure_cookies=True,
+    )
+
+    cookie_config = get_session_cookie_config(settings)
+
+    assert cookie_config.domain == "kotobuddy.com"

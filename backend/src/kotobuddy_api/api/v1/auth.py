@@ -55,6 +55,7 @@ def set_session_cookie(response: Response, *, token: str) -> None:
     response.set_cookie(
         key=cookie_config.name,
         value=token,
+        domain=cookie_config.domain,
         httponly=cookie_config.http_only,
         max_age=cookie_config.max_age,
         path=cookie_config.path,
@@ -68,6 +69,7 @@ def clear_session_cookie(response: Response) -> None:
     cookie_config = get_session_cookie_config(settings)
     response.delete_cookie(
         key=cookie_config.name,
+        domain=cookie_config.domain,
         httponly=cookie_config.http_only,
         path=cookie_config.path,
         samesite=cookie_config.same_site,
