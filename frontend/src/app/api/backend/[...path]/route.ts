@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { resolveBackendApiBaseUrl } from "@/lib/server/backend-api-base-url";
 
 const HOP_BY_HOP_HEADERS = new Set([
   "connection",
@@ -12,14 +13,8 @@ const HOP_BY_HOP_HEADERS = new Set([
   "upgrade",
 ]);
 
-function getBackendApiBaseUrl() {
-  return (
-    process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000/api/v1"
-  ).replace(/\/$/, "");
-}
-
 function buildBackendUrl(request: NextRequest, path: string[]) {
-  const backendUrl = new URL(`${getBackendApiBaseUrl()}/${path.join("/")}`);
+  const backendUrl = new URL(`${resolveBackendApiBaseUrl(request)}/${path.join("/")}`);
   backendUrl.search = request.nextUrl.search;
   return backendUrl;
 }

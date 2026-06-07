@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
 import { env } from "@/lib/config/env";
+import { resolveBackendApiBaseUrl } from "@/lib/server/backend-api-base-url";
 
 const protectedPrefixes = [
   "/dashboard",
@@ -32,7 +33,7 @@ async function fetchBillingStatus(request: NextRequest): Promise<BillingStatusLo
   }
 
   try {
-    const response = await fetch(`${env.apiBaseUrl}/billing/status`, {
+    const response = await fetch(`${resolveBackendApiBaseUrl(request)}/billing/status`, {
       headers: { cookie },
       cache: "no-store",
     });
