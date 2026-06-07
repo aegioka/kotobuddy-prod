@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from urllib.parse import urlencode
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, Query, Request, Response, status
 from fastapi.responses import RedirectResponse
@@ -41,6 +42,7 @@ from kotobuddy_api.services.auth.oauth_google import (
     handle_google_callback,
     parse_oauth_state,
     resolve_google_user,
+    sanitize_frontend_origin,
 )
 from kotobuddy_api.services.auth.sessions import invalidate_session, issue_session
 
@@ -93,7 +95,7 @@ def build_auth_session_response(
 def build_frontend_auth_redirect(
     *,
     entry: str,
-    settings,
+    frontend_base_url: str,
     oauth_error: str | None = None,
     redirect_to: str | None = None,
 ) -> str:
@@ -104,11 +106,42 @@ def build_frontend_auth_redirect(
     if redirect_to:
         query["redirectTo"] = redirect_to
 
-    base_url = settings.frontend_url.rstrip("/")
+    base_url = frontend_base_url.rstrip("/")
     if not query:
         return f"{base_url}{path}"
 
     return f"{base_url}{path}?{urlencode(query)}"
+
+
+def derive_frontend_base_url(request: Request, settings) -> str:
+    origin_candidate = sanitize_frontend_origin(request.headers.get("origin"))
+    if origin_candidate is not None:
+        return origin_candidate
+
+    referer = request.headers.get("referer")
+    if referer:
+        parsed_referer = urlsplit(referer)
+        referer_origin = sanitize_frontend_origin(
+            f"{parsed_referer.scheme}://{parsed_referer.netloc}"
+        )
+        if referer_origin is not None:
+            return referer_origin
+
+    configured = sanitize_frontend_origin(settings.frontend_url)
+    if configured is not None:
+        parsed = urlsplit(configured)
+        hostname = (parsed.hostname or "").lower()
+        if settings.app_env != "production" or hostname not in {"localhost", "127.0.0.1", "::1"}:
+            return configured
+
+    host = request.headers.get("x-forwarded-host") or request.url.hostname or ""
+    scheme = request.headers.get("x-forwarded-proto") or request.url.scheme
+    if host.startswith("api."):
+        derived = sanitize_frontend_origin(f"{scheme}://{host.removeprefix('api.')}")
+        if derived is not None:
+            return derived
+
+    return configured or "http://localhost:3000"
 
 
 @router.post(
@@ -170,17 +203,19 @@ async def google_start(
     redirect_to: str = Query(default="/dashboard", alias="redirectTo"),
 ) -> RedirectResponse:
     settings = get_settings()
+    frontend_base_url = derive_frontend_base_url(request, settings)
     try:
         authorization_url = build_google_start_url(
             redirect_uri=str(request.url_for("google_callback")),
             entry=entry,
             redirect_to=redirect_to,
+            frontend_origin=frontend_base_url,
             settings=settings,
         )
     except GoogleOAuthConfigurationError:
         error_redirect = build_frontend_auth_redirect(
             entry=entry,
-            settings=settings,
+            frontend_base_url=frontend_base_url,
             oauth_error="google_unavailable",
             redirect_to=redirect_to,
         )
@@ -198,13 +233,17 @@ async def google_callback(
     session: AsyncSession = Depends(db_session),
 ) -> RedirectResponse:
     settings = get_settings()
+    frontend_base_url = derive_frontend_base_url(request, settings)
     parsed_state = parse_oauth_state(state or "", settings=settings)
     fallback_entry = parsed_state.entry if parsed_state else "login"
     fallback_redirect_to = parsed_state.redirect_to if parsed_state else "/dashboard"
+    fallback_frontend_base_url = (
+        parsed_state.frontend_origin if parsed_state and parsed_state.frontend_origin else frontend_base_url
+    )
     if error:
         failure_redirect = build_frontend_auth_redirect(
             entry=fallback_entry,
-            settings=settings,
+            frontend_base_url=fallback_frontend_base_url,
             oauth_error="google_sign_in_failed",
             redirect_to=fallback_redirect_to,
         )
@@ -231,7 +270,7 @@ async def google_callback(
     except GoogleOAuthConfigurationError:
         failure_redirect = build_frontend_auth_redirect(
             entry=fallback_entry,
-            settings=settings,
+            frontend_base_url=fallback_frontend_base_url,
             oauth_error="google_unavailable",
             redirect_to=fallback_redirect_to,
         )
@@ -239,14 +278,15 @@ async def google_callback(
     except GoogleOAuthError:
         failure_redirect = build_frontend_auth_redirect(
             entry=fallback_entry,
-            settings=settings,
+            frontend_base_url=fallback_frontend_base_url,
             oauth_error="google_sign_in_failed",
             redirect_to=fallback_redirect_to,
         )
         return RedirectResponse(url=failure_redirect, status_code=status.HTTP_302_FOUND)
 
+    success_frontend_base_url = callback.frontend_origin or frontend_base_url
     redirect_response = RedirectResponse(
-        url=f"{settings.frontend_url.rstrip('/')}{callback.redirect_to}",
+        url=f"{success_frontend_base_url.rstrip('/')}{callback.redirect_to}",
         status_code=status.HTTP_302_FOUND,
     )
     set_session_cookie(redirect_response, token=issued_session.token)

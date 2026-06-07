@@ -27,6 +27,7 @@ STATE_TTL_MINUTES = 10
 class OAuthStatePayload:
     entry: str
     redirect_to: str
+    frontend_origin: str | None
     issued_at: int
 
 
@@ -53,6 +54,26 @@ def sanitize_redirect_to(redirect_to: str | None) -> str:
     return redirect_to
 
 
+def sanitize_frontend_origin(frontend_origin: str | None) -> str | None:
+    if not frontend_origin:
+        return None
+
+    try:
+        from urllib.parse import urlsplit
+
+        parsed = urlsplit(frontend_origin)
+    except ValueError:
+        return None
+
+    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+        return None
+
+    if parsed.path not in {"", "/"} or parsed.query or parsed.fragment:
+        return None
+
+    return f"{parsed.scheme}://{parsed.netloc}".rstrip("/")
+
+
 def sanitize_entry(entry: str | None) -> str:
     return entry if entry in {"login", "register"} else "login"
 
@@ -61,11 +82,13 @@ def build_oauth_state(
     *,
     entry: str,
     redirect_to: str,
+    frontend_origin: str | None,
     settings: Settings,
 ) -> str:
     payload = OAuthStatePayload(
         entry=sanitize_entry(entry),
         redirect_to=sanitize_redirect_to(redirect_to),
+        frontend_origin=sanitize_frontend_origin(frontend_origin),
         issued_at=int(datetime.now(UTC).timestamp()),
     )
     body = json.dumps(asdict(payload), separators=(",", ":"), sort_keys=True)
@@ -92,6 +115,7 @@ def parse_oauth_state(state: str, *, settings: Settings) -> OAuthStatePayload | 
     return OAuthStatePayload(
         entry=sanitize_entry(payload.entry),
         redirect_to=sanitize_redirect_to(payload.redirect_to),
+        frontend_origin=sanitize_frontend_origin(payload.frontend_origin),
         issued_at=payload.issued_at,
     )
 
@@ -101,11 +125,13 @@ def build_google_start_url(
     redirect_uri: str,
     entry: str,
     redirect_to: str,
+    frontend_origin: str | None,
     settings: Settings,
 ) -> str:
     state = build_oauth_state(
         entry=entry,
         redirect_to=redirect_to,
+        frontend_origin=frontend_origin,
         settings=settings,
     )
     return build_google_authorization_url(
@@ -119,6 +145,7 @@ def build_google_start_url(
 class OAuthCallbackOutcome:
     entry: str
     redirect_to: str
+    frontend_origin: str | None
     profile: GoogleOAuthProfile | None = None
 
 
@@ -147,6 +174,7 @@ async def handle_google_callback(
     return OAuthCallbackOutcome(
         entry=parsed_state.entry,
         redirect_to=parsed_state.redirect_to,
+        frontend_origin=parsed_state.frontend_origin,
         profile=profile,
     )
 

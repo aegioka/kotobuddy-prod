@@ -11,7 +11,7 @@ from sqlalchemy import select
 
 from kotobuddy_api.api.dependencies.db import db_session
 from kotobuddy_api.api.v1 import auth as auth_routes
-from kotobuddy_api.config.settings import get_settings
+from kotobuddy_api.config.settings import Settings, get_settings
 from kotobuddy_api.db import models  # noqa: F401
 from kotobuddy_api.db.base import Base
 from kotobuddy_api.db.models.oauth_account import OAuthAccount
@@ -363,6 +363,7 @@ async def test_google_callback_creates_unified_account_and_session_cookie(
         return OAuthCallbackOutcome(
             entry="login",
             redirect_to="/dashboard",
+            frontend_origin=None,
             profile=GoogleOAuthProfile(
                 subject="google-subject-1",
                 email="reader@example.com",
@@ -414,6 +415,7 @@ async def test_google_callback_links_existing_local_account_by_email(
         return OAuthCallbackOutcome(
             entry="login",
             redirect_to="/dashboard",
+            frontend_origin=None,
             profile=GoogleOAuthProfile(
                 subject="google-subject-2",
                 email="reader@example.com",
@@ -467,6 +469,29 @@ async def test_google_start_redirects_to_retry_safe_error_when_unavailable(
 
 
 @pytest.mark.asyncio
+async def test_google_start_uses_request_frontend_origin_when_config_is_unavailable(
+    client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fake_build_google_start_url(**_kwargs):
+        raise GoogleOAuthConfigurationError("Google OAuth is not configured.")
+
+    monkeypatch.setattr(auth_routes, "build_google_start_url", fake_build_google_start_url)
+
+    response = await client.get(
+        "/api/v1/auth/google/start",
+        params={"entry": "register", "redirectTo": "/reader"},
+        headers={"referer": "https://kotobuddy.com/register"},
+    )
+
+    assert response.status_code == 302
+    assert (
+        response.headers["location"]
+        == "https://kotobuddy.com/register?oauthError=google_unavailable&redirectTo=%2Freader"
+    )
+
+
+@pytest.mark.asyncio
 async def test_google_callback_redirects_to_retry_safe_error_on_provider_failure(
     client: AsyncClient,
     monkeypatch: pytest.MonkeyPatch,
@@ -475,6 +500,7 @@ async def test_google_callback_redirects_to_retry_safe_error_on_provider_failure
     signed_state = build_oauth_state(
         entry="register",
         redirect_to="/reader",
+        frontend_origin=None,
         settings=settings,
     )
 
@@ -493,3 +519,42 @@ async def test_google_callback_redirects_to_retry_safe_error_on_provider_failure
         response.headers["location"]
         == "http://localhost:3000/register?oauthError=google_sign_in_failed&redirectTo=%2Freader"
     )
+
+
+@pytest.mark.asyncio
+async def test_google_callback_uses_state_frontend_origin_for_error_redirect(
+    client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings = get_settings()
+    signed_state = build_oauth_state(
+        entry="register",
+        redirect_to="/reader",
+        frontend_origin="https://kotobuddy.com",
+        settings=settings,
+    )
+
+    async def fake_handle_google_callback(**_kwargs):
+        raise GoogleOAuthError("Google sign-in could not be completed.")
+
+    monkeypatch.setattr(auth_routes, "handle_google_callback", fake_handle_google_callback)
+
+    response = await client.get(
+        "/api/v1/auth/google/callback",
+        params={"code": "oauth-code", "state": signed_state},
+    )
+
+    assert response.status_code == 302
+    assert (
+        response.headers["location"]
+        == "https://kotobuddy.com/register?oauthError=google_sign_in_failed&redirectTo=%2Freader"
+    )
+
+
+def test_production_settings_reject_localhost_frontend_url() -> None:
+    with pytest.raises(ValueError):
+        Settings(
+            app_env="production",
+            frontend_url="http://localhost:3000",
+            session_secret="secret",
+        )

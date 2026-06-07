@@ -1,6 +1,7 @@
 from functools import lru_cache
+from urllib.parse import urlsplit
 
-from pydantic import computed_field
+from pydantic import computed_field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -31,6 +32,18 @@ class Settings(BaseSettings):
     stripe_price_id: str | None = None
     stripe_webhook_secret: str | None = None
     email_from: str = "no-reply@example.com"
+
+    @model_validator(mode="after")
+    def validate_production_frontend_url(self) -> "Settings":
+        parsed = urlsplit(self.frontend_url)
+        hostname = (parsed.hostname or "").lower()
+        is_local_host = hostname in {"localhost", "127.0.0.1", "::1"}
+        if self.app_env == "production" and is_local_host:
+            raise ValueError(
+                "KOTOBUDDY_FRONTEND_URL cannot point to localhost in production."
+            )
+
+        return self
 
     @computed_field  # type: ignore[prop-decorator]
     @property
