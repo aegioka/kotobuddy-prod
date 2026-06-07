@@ -10,6 +10,8 @@ export function useAccountSettings() {
   return useQuery({
     queryKey: queryKeys.account,
     queryFn: getAccountSettings,
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
   });
 }
 

@@ -153,6 +153,42 @@ async def test_login_returns_session_cookie_for_existing_local_account(
 
 
 @pytest.mark.asyncio
+async def test_login_backfills_trial_for_legacy_local_account_without_subscription(
+    client: AsyncClient,
+) -> None:
+    register_response = await client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "legacy-reader@example.com",
+            "password": "very-secret-pass",
+            "displayName": "Legacy Reader",
+        },
+    )
+    assert register_response.status_code == 201
+    client.cookies.clear()
+
+    session_factory = app.state.test_session_factory
+    async with session_factory() as session:
+        subscription = (await session.execute(select(Subscription))).scalar_one()
+        await session.delete(subscription)
+        await session.commit()
+
+    response = await client.post(
+        "/api/v1/auth/login",
+        json={"email": "legacy-reader@example.com", "password": "very-secret-pass"},
+    )
+
+    assert response.status_code == 200
+
+    async with session_factory() as session:
+        subscriptions = (await session.execute(select(Subscription))).scalars().all()
+
+    assert len(subscriptions) == 1
+    assert subscriptions[0].status == "trialing"
+    assert subscriptions[0].trial_started_at is not None
+
+
+@pytest.mark.asyncio
 async def test_me_settings_returns_local_account_metadata(client: AsyncClient) -> None:
     await client.post(
         "/api/v1/auth/register",
@@ -520,6 +556,44 @@ async def test_google_callback_links_existing_local_account_by_email(
     assert len(oauth_accounts) == 1
     assert oauth_accounts[0].user_id == existing_user_id
     assert len(subscriptions) == 1
+
+
+@pytest.mark.asyncio
+async def test_google_callback_backfills_trial_for_existing_google_only_account(
+    client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    await create_google_only_user("google-only@example.com")
+
+    async def fake_handle_google_callback(**_kwargs):
+        return OAuthCallbackOutcome(
+            entry="login",
+            redirect_to="/dashboard",
+            frontend_origin=None,
+            profile=GoogleOAuthProfile(
+                subject="google-only-subject",
+                email="google-only@example.com",
+                display_name="Google Only",
+            ),
+        )
+
+    monkeypatch.setattr(auth_routes, "handle_google_callback", fake_handle_google_callback)
+
+    response = await client.get(
+        "/api/v1/auth/google/callback",
+        params={"code": "oauth-code", "state": "unused-state"},
+    )
+
+    assert response.status_code == 302
+    assert response.headers["location"] == "http://localhost:3000/dashboard"
+
+    session_factory = app.state.test_session_factory
+    async with session_factory() as session:
+        subscriptions = (await session.execute(select(Subscription))).scalars().all()
+
+    assert len(subscriptions) == 1
+    assert subscriptions[0].status == "trialing"
+    assert subscriptions[0].trial_started_at is not None
 
 
 @pytest.mark.asyncio

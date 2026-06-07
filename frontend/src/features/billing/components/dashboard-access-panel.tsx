@@ -47,6 +47,12 @@ export function DashboardAccessPanel({
   const billingQuery = useBillingStatus();
   const startTrialMutation = useStartTrial();
 
+  const billingErrorMessage =
+    billingQuery.error instanceof ApiClientError
+      ? billingQuery.error.message
+      : billingQuery.error
+        ? "We could not load your billing status."
+        : null;
   const error = startTrialMutation.error;
   const errorMessage =
     error instanceof ApiClientError
@@ -78,7 +84,8 @@ export function DashboardAccessPanel({
         <p className="dashboard-gate__eyebrow">Access status unavailable</p>
         <h1 className="dashboard-gate__title">We could not load your billing status.</h1>
         <p className="dashboard-gate__body">
-          Refresh the page or open billing settings to recover your access state.
+          {billingErrorMessage ??
+            "Refresh the page or open billing settings to recover your access state."}
         </p>
       </section>
     );

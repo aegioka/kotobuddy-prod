@@ -84,6 +84,18 @@ async def get_billing_snapshot(
     return snapshot_subscription(subscription)
 
 
+async def ensure_initial_billing_state(
+    subscription_repository: SubscriptionRepository,
+    *,
+    user_id: str,
+) -> BillingSnapshot:
+    existing_subscription = await subscription_repository.get_by_user_id(user_id)
+    if existing_subscription is not None:
+        return snapshot_subscription(existing_subscription)
+
+    return await start_trial(subscription_repository, user_id=user_id)
+
+
 async def require_entitlement(
     subscription_repository: SubscriptionRepository,
     *,

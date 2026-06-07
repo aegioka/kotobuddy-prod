@@ -9,10 +9,11 @@ function DefaultPanel() {
   return (
     <>
       <p className="reader-shell__eyebrow">Token detail</p>
-      <h2 className="reader-shell__title">Ready for analysis</h2>
+      <h2 className="reader-shell__title">Paste a passage to begin.</h2>
       <p className="reader-shell__copy">
-        The interactive token panel will live here once the parsing pipeline is wired in. For
-        now, this preserves the two-column reading layout from the UX spec.
+        Analyze a Japanese passage to open the inline reading view. Once a session is generated,
+        this panel shows the selected token&apos;s reading, lemma, definition, and flashcard
+        actions alongside the prose.
       </p>
     </>
   );

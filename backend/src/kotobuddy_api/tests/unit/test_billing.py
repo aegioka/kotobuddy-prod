@@ -165,3 +165,18 @@ async def test_start_trial_rejects_when_trial_is_already_active(client: AsyncCli
 
     assert response.status_code == 409
     assert response.json()["code"] == "entitlement_already_active"
+
+
+@pytest.mark.asyncio
+async def test_billing_status_is_not_rate_limited_during_normal_navigation(
+    client: AsyncClient,
+) -> None:
+    await register_user(client)
+
+    last_response = None
+    for _ in range(20):
+        last_response = await client.get("/api/v1/billing/status")
+
+    assert last_response is not None
+    assert last_response.status_code == 200
+    assert last_response.json()["status"] == "trialing"

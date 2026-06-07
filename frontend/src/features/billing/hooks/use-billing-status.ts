@@ -14,6 +14,8 @@ export function useBillingStatus() {
   return useQuery({
     queryKey: queryKeys.billing,
     queryFn: getBillingStatus,
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
   });
 }
 

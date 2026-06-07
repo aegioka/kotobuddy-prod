@@ -10,6 +10,8 @@ export function useFlashcards() {
   return useQuery({
     queryKey: queryKeys.flashcards,
     queryFn: getFlashcards,
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
   });
 }
 

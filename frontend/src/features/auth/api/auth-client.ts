@@ -46,8 +46,8 @@ export function buildGoogleSignInUrl({
   entry: "login" | "register";
   redirectTo?: string;
 }) {
-  const url = new URL(`${env.apiBaseUrl}/auth/google/start`);
-  url.searchParams.set("entry", entry);
-  url.searchParams.set("redirectTo", redirectTo || "/dashboard");
-  return url.toString();
+  const searchParams = new URLSearchParams();
+  searchParams.set("entry", entry);
+  searchParams.set("redirectTo", redirectTo || "/dashboard");
+  return `${env.apiProxyBasePath}/auth/google/start?${searchParams.toString()}`;
 }

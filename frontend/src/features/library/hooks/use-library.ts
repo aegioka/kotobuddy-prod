@@ -17,6 +17,8 @@ export function useSavedTexts(folderId?: string) {
   return useQuery({
     queryKey: [...queryKeys.library, "texts", folderId ?? "all"],
     queryFn: () => getSavedTexts(folderId),
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
   });
 }
 
@@ -24,6 +26,8 @@ export function useSavedText(textId: string) {
   return useQuery({
     queryKey: [...queryKeys.library, "text", textId],
     queryFn: () => getSavedText(textId),
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
   });
 }
 
@@ -31,6 +35,8 @@ export function useFolders() {
   return useQuery({
     queryKey: [...queryKeys.library, "folders"],
     queryFn: getFolders,
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
   });
 }
 

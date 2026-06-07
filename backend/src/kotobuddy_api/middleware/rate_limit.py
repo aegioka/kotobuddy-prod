@@ -64,7 +64,11 @@ def resolve_rate_limit_bucket(path: str) -> str | None:
         return "auth"
     if path.startswith("/api/v1/billing/webhooks/"):
         return None
-    if path.startswith("/api/v1/billing"):
+    if path in {
+        "/api/v1/billing/trial/start",
+        "/api/v1/billing/checkout",
+        "/api/v1/billing/portal",
+    }:
         return "billing"
     if path == "/api/v1/reader/analyze":
         return "reader_analysis"

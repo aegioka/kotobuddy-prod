@@ -10,6 +10,8 @@ export function useReviewQueue() {
   return useQuery({
     queryKey: queryKeys.review,
     queryFn: getDueReviewQueue,
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
   });
 }
 

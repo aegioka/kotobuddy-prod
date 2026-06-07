@@ -7,7 +7,7 @@ export async function httpClient<T>(
   path: string,
   init?: RequestInit & { method?: HttpMethod },
 ): Promise<T> {
-  const response = await fetch(`${env.apiBaseUrl}${path}`, {
+  const response = await fetch(`${env.apiProxyBasePath}${path}`, {
     credentials: "include",
     headers: {
       "Content-Type": "application/json",
