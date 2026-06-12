@@ -35,6 +35,8 @@ export function BillingSettingsPanel({
   const errorMessage =
     error instanceof ApiClientError
       ? error.message
+      : error instanceof Error && error.message
+        ? error.message
       : error
         ? "Something went wrong while updating your billing flow."
         : null;

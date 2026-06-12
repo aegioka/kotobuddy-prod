@@ -209,9 +209,10 @@ export function ReaderSessionView({
           ) : (
             <div className="reader-token-detail">
               <p className="reader-shell__eyebrow">Token detail</p>
-              <h2 className="reader-shell__title">Select a word in the passage.</h2>
+              <h2 className="reader-shell__title">Click a word in the passage to lock it here.</h2>
               <p className="reader-shell__copy">
-                Hover, focus, or tap a token to inspect it while keeping the text in reading view.
+                Click or tap a token to keep it selected while you inspect it or save it as a
+                flashcard.
               </p>
               <div className="reader-token-detail__empty">
                 The detail panel will hold vocabulary context, readings, and flashcard actions for

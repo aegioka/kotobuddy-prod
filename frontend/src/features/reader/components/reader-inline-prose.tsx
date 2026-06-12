@@ -75,9 +75,9 @@ export function ReaderInlineProse({
                 : "reader-inline-token"
             }
             aria-pressed={segment.token.id === selectedTokenId}
+            onPointerDown={() => onSelectToken(segment.token.id)}
             onClick={() => onSelectToken(segment.token.id)}
             onFocus={() => onSelectToken(segment.token.id)}
-            onMouseEnter={() => onSelectToken(segment.token.id)}
           >
             {segment.token.surface}
           </button>

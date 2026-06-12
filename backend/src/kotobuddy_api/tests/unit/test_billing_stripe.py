@@ -83,6 +83,34 @@ async def test_checkout_endpoint_returns_hosted_url(
 
 
 @pytest.mark.asyncio
+async def test_checkout_endpoint_remains_available_for_trialing_accounts(
+    client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    await register_user(client)
+
+    session_factory = app.state.test_session_factory
+    async with session_factory() as session:
+        subscription = (await session.execute(select(Subscription))).scalar_one()
+        subscription.current_period_ends_at = datetime.now(UTC) + timedelta(days=365 * 5)
+        await session.commit()
+
+    async def fake_create_checkout_redirect(*_args, **_kwargs):
+        return "https://checkout.stripe.test/trialing-session"
+
+    monkeypatch.setattr(
+        billing_routes,
+        "create_checkout_redirect",
+        fake_create_checkout_redirect,
+    )
+
+    response = await client.post("/api/v1/billing/checkout")
+
+    assert response.status_code == 200
+    assert response.json() == {"url": "https://checkout.stripe.test/trialing-session"}
+
+
+@pytest.mark.asyncio
 async def test_portal_endpoint_requires_linked_stripe_customer(client: AsyncClient) -> None:
     await register_user(client)
 

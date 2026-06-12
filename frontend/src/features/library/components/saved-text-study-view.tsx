@@ -136,9 +136,10 @@ export function SavedTextStudyView({ textId }: { textId: string }) {
           ) : (
             <div className="reader-token-detail">
               <p className="reader-shell__eyebrow">Token detail</p>
-              <h2 className="reader-shell__title">Select a word in the passage.</h2>
+              <h2 className="reader-shell__title">Click a word in the passage to lock it here.</h2>
               <p className="reader-shell__copy">
-                Reopened texts keep the same inline reading interaction as fresh analysis.
+                Reopened texts keep the same inline reading interaction as fresh analysis, including
+                click-to-lock selection for flashcard saves.
               </p>
             </div>
           )
