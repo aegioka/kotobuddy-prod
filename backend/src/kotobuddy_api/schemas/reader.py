@@ -1,5 +1,7 @@
 from pydantic import BaseModel, ConfigDict, Field
 
+MAX_READER_CHARACTERS = 5000
+
 
 def to_camel(value: str) -> str:
     first, *rest = value.split("_")
@@ -14,7 +16,7 @@ class ReaderSchemaModel(BaseModel):
 
 
 class AnalyzeTextRequest(ReaderSchemaModel):
-    text: str = Field(min_length=1, max_length=20000)
+    text: str = Field(min_length=1, max_length=MAX_READER_CHARACTERS)
 
 
 class ReaderTokenResponse(ReaderSchemaModel):

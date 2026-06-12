@@ -7,6 +7,10 @@ import { analyzeReaderText } from "@/features/reader/api/reader-client";
 import { saveReaderSession } from "@/features/reader/lib/session-storage";
 import { ApiClientError } from "@/lib/api-client/errors";
 
+const MAX_READER_CHARACTERS = 5000;
+const READER_CHARACTER_LIMIT_MESSAGE =
+  "This passage is too long. Please keep Reader input under 5,000 characters.";
+
 export function ReaderAnalyzeForm() {
   const router = useRouter();
   const [text, setText] = useState("");
@@ -15,6 +19,11 @@ export function ReaderAnalyzeForm() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (text.length > MAX_READER_CHARACTERS) {
+      setErrorMessage(READER_CHARACTER_LIMIT_MESSAGE);
+      return;
+    }
+
     setIsSubmitting(true);
     setErrorMessage(null);
 
@@ -43,9 +52,21 @@ export function ReaderAnalyzeForm() {
         rows={12}
         value={text}
         onChange={(event) => {
-          setText(event.target.value);
+          const nextValue = event.target.value;
+          if (nextValue.length > MAX_READER_CHARACTERS) {
+            setErrorMessage(READER_CHARACTER_LIMIT_MESSAGE);
+            return;
+          }
+
+          setText(nextValue);
+          setErrorMessage((current) =>
+            current === READER_CHARACTER_LIMIT_MESSAGE ? null : current,
+          );
         }}
       />
+      <p className="reader-token-detail__note">
+        {text.length.toLocaleString()} / {MAX_READER_CHARACTERS.toLocaleString()} characters
+      </p>
       {errorMessage ? <p className="auth-form__error">{errorMessage}</p> : null}
       <div className="hero__actions">
         <button className="auth-submit" disabled={isSubmitting} type="submit">

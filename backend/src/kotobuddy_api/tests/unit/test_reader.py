@@ -131,6 +131,21 @@ async def test_reader_analyze_rejects_blank_text(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
+async def test_reader_analyze_rejects_oversized_text(client: AsyncClient) -> None:
+    await register_user(client)
+
+    response = await client.post(
+        "/api/v1/reader/analyze",
+        json={"text": "あ" * 5001},
+    )
+
+    assert response.status_code == 422
+    payload = response.json()
+    assert payload["code"] == "validation_error"
+    assert payload["details"]["errors"][0]["type"] == "string_too_long"
+
+
+@pytest.mark.asyncio
 async def test_reader_analysis_deduplicates_repeated_lookup_targets(monkeypatch) -> None:
     engine = JapaneseLanguageEngine()
     lookup_calls: list[tuple[str, str]] = []
