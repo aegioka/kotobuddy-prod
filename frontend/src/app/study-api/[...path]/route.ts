@@ -1,7 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
+
 import { resolveBackendApiBaseUrl } from "@/lib/server/backend-api-base-url";
 
-const HOP_BY_HOP_HEADERS = new Set([
+const BLOCKED_REQUEST_HEADERS = new Set([
+  "connection",
+  "content-length",
+  "host",
+  "keep-alive",
+  "proxy-authenticate",
+  "proxy-authorization",
+  "te",
+  "trailer",
+  "transfer-encoding",
+  "upgrade",
+]);
+
+const BLOCKED_RESPONSE_HEADERS = new Set([
   "connection",
   "content-length",
   "keep-alive",
@@ -19,11 +33,25 @@ function buildBackendUrl(request: NextRequest, path: string[]) {
   return backendUrl;
 }
 
+function copyRequestHeaders(source: Headers) {
+  const headers = new Headers();
+
+  for (const [key, value] of source.entries()) {
+    if (BLOCKED_REQUEST_HEADERS.has(key.toLowerCase())) {
+      continue;
+    }
+
+    headers.set(key, value);
+  }
+
+  return headers;
+}
+
 function copyResponseHeaders(source: Headers) {
   const headers = new Headers();
 
   for (const [key, value] of source.entries()) {
-    if (HOP_BY_HOP_HEADERS.has(key.toLowerCase())) {
+    if (BLOCKED_RESPONSE_HEADERS.has(key.toLowerCase())) {
       continue;
     }
 
@@ -39,8 +67,7 @@ async function proxyToBackend(
 ) {
   const { path } = await context.params;
   const backendUrl = buildBackendUrl(request, path);
-  const outboundHeaders = new Headers(request.headers);
-  outboundHeaders.delete("host");
+  const outboundHeaders = copyRequestHeaders(request.headers);
 
   const backendResponse = await fetch(backendUrl, {
     method: request.method,
