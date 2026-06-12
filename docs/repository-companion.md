@@ -344,6 +344,383 @@ Getting comfortable with those boundaries is one of the biggest steps from “I 
 4. Answering a review updates due date, ease factor, interval, review count, and lapse count.
 5. Review history is persisted separately in `review_logs`.
 
+## 5.1 Feature-By-Feature Trace Walkthroughs
+
+This section is the most useful one when you want to understand a feature as a developer.
+
+Instead of describing the system by layer, it describes the system by user action.
+
+Use each trace like this:
+
+1. Open the first frontend file in the trace.
+2. Follow the function names in order.
+3. Keep asking: “what is input here, what is output here, and what layer am I in?”
+
+### Feature Trace: create a flashcard from a reader word
+
+This is the exact flow for:
+
+`click reader word -> token detail opens -> click Add to Flashcards -> flashcard row is stored -> Flashcards tab shows the saved card`
+
+#### Step 1: the reader token becomes selected
+
+Start in:
+
+- `/Users/dane/dev/kotobuddy/frontend/src/features/reader/components/reader-inline-prose.tsx`
+- `/Users/dane/dev/kotobuddy/frontend/src/features/reader/components/reader-session-view.tsx`
+- `/Users/dane/dev/kotobuddy/frontend/src/features/library/components/saved-text-study-view.tsx`
+
+What happens:
+
+- `ReaderInlineProse()` renders each token as a button.
+- Clicking a token calls `onSelectToken(token.id)`.
+- In `ReaderSessionView()` or `SavedTextStudyView()`, that updates `selectedTokenId`.
+- The selected token is then looked up from `session.tokens`.
+- That selected token is passed into `ReaderTokenDetailPanel()`.
+
+What to learn:
+
+- the prose component does not know how flashcards work
+- it only knows how to report “this token was selected”
+- that is good component separation
+
+#### Step 2: the token detail panel prepares the flashcard action
+
+Go to:
+
+- `/Users/dane/dev/kotobuddy/frontend/src/features/reader/components/reader-token-detail-panel.tsx`
+
+Important function:
+
+- `ReaderTokenDetailPanel()`
+- inside it, `handleAddFlashcard()`
+
+What happens:
+
+- the component reads the currently selected `token`
+- it also loads the user’s existing flashcards with `useFlashcards()`
+- it computes `hasFlashcard` by checking whether any existing flashcard lemma matches `token.lemma`
+- if the word is already saved, the add button is disabled
+- if not, clicking the button calls `handleAddFlashcard()`
+
+Payload assembled on the frontend:
+
+- `lemma: token.lemma`
+- `surface: token.surface`
+- `reading: token.reading`
+- `partOfSpeech: token.partOfSpeech`
+- `definition: token.definition`
+- `sourceTextId`
+- `sourceTitle`
+
+Why this matters:
+
+- the UI is already enforcing lemma-first behavior before the request ever leaves the browser
+- the user sees base-form vocabulary, while still preserving the encountered surface form separately
+
+#### Step 3: the frontend mutation sends the request
+
+Follow:
+
+- `/Users/dane/dev/kotobuddy/frontend/src/features/flashcards/hooks/use-flashcards.ts`
+- `/Users/dane/dev/kotobuddy/frontend/src/features/flashcards/api/flashcards-client.ts`
+- `/Users/dane/dev/kotobuddy/frontend/src/lib/api-client/http-client.ts`
+
+Call chain:
+
+1. `ReaderTokenDetailPanel.handleAddFlashcard()`
+2. `useCreateFlashcard().mutateAsync(...)`
+3. `createFlashcard(payload)`
+4. `httpClient("/cards", { method: "POST", body: JSON.stringify(payload) })`
+
+What to notice:
+
+- the React component does not call `fetch` directly
+- the hook owns cache invalidation
+- the API client owns the HTTP call
+- `httpClient()` owns shared concerns like cookies and error parsing
+
+That separation is a strong frontend pattern.
+
+#### Step 4: the backend route receives the flashcard request
+
+Now jump to:
+
+- `/Users/dane/dev/kotobuddy/backend/src/kotobuddy_api/api/v1/cards.py`
+
+Important function:
+
+- `create_card()`
+
+What happens here:
+
+1. auth is enforced with `require_authenticated_user_id`
+2. entitlement is enforced with `require_active_entitlement`
+3. if `source_text_id` is present, the route verifies the saved text actually belongs to the current user
+4. the route delegates the real flashcard creation to `create_flashcard(...)`
+5. after the service succeeds, the route commits the session and returns the saved card payload
+
+What to learn:
+
+- the route does request-level orchestration
+- it does not contain the real deduplication or persistence rules
+
+#### Step 5: backend service applies business rules
+
+Open:
+
+- `/Users/dane/dev/kotobuddy/backend/src/kotobuddy_api/services/flashcards/create.py`
+- `/Users/dane/dev/kotobuddy/backend/src/kotobuddy_api/services/flashcards/deduplication.py`
+
+Important functions:
+
+- `validate_flashcard_payload()`
+- `create_flashcard()`
+- `normalize_flashcard_lemma()`
+- `ensure_flashcard_not_exists()`
+
+What happens:
+
+1. payload is validated to ensure lemma, surface, and part of speech exist
+2. deduplication runs through `ensure_flashcard_not_exists()`
+3. deduplication checks by `lemma` and `user_id`
+4. if a duplicate exists, the backend raises `flashcard_exists`
+5. if not, the service asks the repository to create the row
+6. the service returns a `FlashcardSnapshot`
+
+Why this matters:
+
+- even though the frontend disables duplicate adds, the backend still enforces the rule
+- that is what keeps the rule trustworthy
+
+#### Step 6: the repository writes the database row
+
+Open:
+
+- `/Users/dane/dev/kotobuddy/backend/src/kotobuddy_api/repositories/flashcards.py`
+- `/Users/dane/dev/kotobuddy/backend/src/kotobuddy_api/db/models/flashcard.py`
+
+Important function:
+
+- `FlashcardRepository.create()`
+
+Fields persisted in the `flashcards` table:
+
+- `id`
+- `user_id`
+- `lemma`
+- `surface`
+- `reading`
+- `part_of_speech`
+- `definition`
+- `source_text_id`
+- `source_title`
+- `due_at`
+- `last_reviewed_at`
+- `ease_factor`
+- `interval_days`
+- `review_count`
+- `lapses`
+- `created_at`
+
+What is important about those fields:
+
+- `lemma` is the study identity
+- `surface` preserves how the word appeared in the source text
+- `source_text_id` links back to the saved text when available
+- `source_title` is stored redundantly on purpose so the card still has source context even if the saved text is later deleted
+- review-related fields are created immediately so the same row can later participate in SRS without needing another model
+
+#### Step 7: the response comes back to the frontend
+
+The backend returns a `FlashcardSummary`, which comes back through:
+
+1. `httpClient()`
+2. `createFlashcard()`
+3. `useCreateFlashcard()`
+4. `ReaderTokenDetailPanel.handleAddFlashcard()`
+
+Then:
+
+- `useCreateFlashcard()` invalidates the flashcard query
+- `useFlashcards()` refetches when needed
+- the detail panel now sees `hasFlashcard === true`
+- the add button becomes disabled
+- the Flashcards page can now show the new card
+
+#### Step 8: the Flashcards tab renders the saved card
+
+Open:
+
+- `/Users/dane/dev/kotobuddy/frontend/src/features/flashcards/components/flashcards-page-view.tsx`
+
+What happens:
+
+- `useFlashcards()` loads `/cards`
+- the page iterates through `data.items`
+- each card shows:
+  - `lemma`
+  - `surface`
+  - `reading`
+  - `partOfSpeech`
+  - `definition`
+  - `sourceTitle`
+  - `dueAt`
+  - `createdAt`
+
+This is why the flashcard you created in the Reader becomes visible in the Flashcards tab without a full page reload.
+
+#### Flashcard flow summary
+
+```text
+ReaderInlineProse token click
+  -> ReaderSessionView / SavedTextStudyView selectedTokenId
+    -> ReaderTokenDetailPanel
+      -> useCreateFlashcard
+        -> createFlashcard API client
+          -> httpClient POST /cards
+            -> api/v1/cards.create_card
+              -> services/flashcards/create.create_flashcard
+                -> services/flashcards/deduplication.ensure_flashcard_not_exists
+                  -> repositories/flashcards.create
+                    -> flashcards table
+            -> response returns
+      -> flashcard query invalidates
+        -> Flashcards tab shows saved card
+```
+
+### Feature Trace: save an analyzed text to the Library
+
+This is the exact flow for:
+
+`analyze text -> click Save text -> title/folder submitted -> saved text row + tokens stored -> Library shows saved analysis`
+
+Trace path:
+
+- `frontend/src/features/reader/components/reader-session-view.tsx`
+- `frontend/src/features/library/hooks/use-library.ts`
+- `frontend/src/features/library/api/library-client.ts`
+- `backend/src/kotobuddy_api/api/v1/texts.py`
+- `backend/src/kotobuddy_api/services/library/saved_texts.py`
+- `backend/src/kotobuddy_api/repositories/saved_texts.py`
+- `backend/src/kotobuddy_api/db/models/saved_text.py`
+- `backend/src/kotobuddy_api/db/models/text_token.py`
+
+What is actually saved:
+
+- the raw original text
+- the user-facing title
+- optional folder relationship
+- every analyzed token with:
+  - `surface`
+  - `lemma`
+  - `reading`
+  - `part_of_speech`
+  - `definition`
+  - `start_index`
+  - `end_index`
+  - `token_order`
+
+Why that design matters:
+
+- reopening a saved text does not depend on session storage
+- reopening a saved text does not require rerunning the parser
+- the Library is storing a frozen analysis snapshot, not just raw source text
+
+Important business-rule checkpoint:
+
+- `validate_saved_text_payload()` verifies that token offsets and surfaces actually match the submitted text
+- this prevents fake or corrupted token payloads from being stored
+
+### Feature Trace: reopen a saved text and continue studying
+
+This is the exact flow for:
+
+`click saved text in Library -> fetch saved analysis -> render as interactive prose -> click token -> add flashcard from reopened text`
+
+Trace path:
+
+- `frontend/src/features/library/components/library-page-view.tsx`
+- `frontend/src/features/library/components/saved-text-study-view.tsx`
+- `frontend/src/features/library/hooks/use-library.ts`
+- `backend/src/kotobuddy_api/api/v1/texts.py -> get_text()`
+- `backend/src/kotobuddy_api/services/library/saved_texts.py -> get_saved_text_detail()`
+
+What to notice:
+
+- reopening a saved text builds a `ReaderAnalysis`-like object from database data
+- it does not call the analyze endpoint again
+- the reopened text uses the same `ReaderInlineProse` and `ReaderTokenDetailPanel` components as a fresh reader session
+
+That is a strong reuse pattern: one reading UI, two data sources.
+
+### Feature Trace: answer a review card
+
+This is the exact flow for:
+
+`open Review -> flip card -> click Good/Again/Hard/Easy -> scheduling updates -> review log written -> queue changes`
+
+Trace path:
+
+- `frontend/src/features/review/components/review-page-view.tsx`
+- `frontend/src/features/review/hooks/use-review.ts`
+- `frontend/src/features/review/api/review-client.ts`
+- `backend/src/kotobuddy_api/api/v1/reviews.py`
+- `backend/src/kotobuddy_api/services/reviews/answer.py`
+- `backend/src/kotobuddy_api/services/reviews/scheduler.py`
+- `backend/src/kotobuddy_api/repositories/review_logs.py`
+- `backend/src/kotobuddy_api/repositories/flashcards.py`
+
+What gets updated when a review answer is submitted:
+
+- `due_at`
+- `last_reviewed_at`
+- `interval_days`
+- `ease_factor`
+- `review_count`
+- `lapses`
+
+What gets persisted separately:
+
+- a `review_logs` row recording the before/after scheduling values
+
+Why that matters:
+
+- the flashcard stores current SRS state
+- the review log stores history
+
+That is a clean modeling split.
+
+### Feature Trace: register and receive trial access
+
+This is the exact flow for:
+
+`submit register form -> account created -> trial started -> session issued -> dashboard access unlocked`
+
+Trace path:
+
+- `frontend/src/features/auth/components/local-auth-form.tsx`
+- `frontend/src/features/auth/api/auth-client.ts`
+- `backend/src/kotobuddy_api/api/v1/auth.py -> register()`
+- `backend/src/kotobuddy_api/services/auth/password_auth.py`
+- `backend/src/kotobuddy_api/services/billing/entitlements.py -> start_trial()`
+- `backend/src/kotobuddy_api/services/auth/sessions.py -> issue_session()`
+
+What gets created in one registration:
+
+- `users` row
+- `subscriptions` row in `trialing` state
+- `sessions` row with hashed token
+- session cookie in the response
+
+Why it is split this way:
+
+- account creation
+- entitlement creation
+- session issuance
+
+are three separate responsibilities, even though they happen in one user-visible flow
+
 ## 6. Backend Deep Dive
 
 Before reading the backend files, keep this mental model in mind:
