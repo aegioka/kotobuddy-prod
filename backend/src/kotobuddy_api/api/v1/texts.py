@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from kotobuddy_api.api.dependencies.auth import require_authenticated_user_id
 from kotobuddy_api.api.dependencies.billing import require_active_entitlement
 from kotobuddy_api.api.dependencies.db import db_session
+from kotobuddy_api.repositories.flashcards import FlashcardRepository
 from kotobuddy_api.repositories.folders import FolderRepository
 from kotobuddy_api.repositories.saved_texts import SavedTextRepository
 from kotobuddy_api.schemas.texts import (
@@ -136,6 +137,10 @@ async def delete_text(
     _entitlement=Depends(require_active_entitlement),
     session: AsyncSession = Depends(db_session),
 ) -> DeleteSavedTextResponse:
+    await FlashcardRepository(session).clear_source_text_references(
+        saved_text_id=text_id,
+        user_id=user_id,
+    )
     snapshot = await delete_saved_text(
         SavedTextRepository(session),
         user_id=user_id,

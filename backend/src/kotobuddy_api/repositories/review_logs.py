@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import uuid4
 
+from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from kotobuddy_api.db.models.review_log import ReviewLog
@@ -40,3 +41,14 @@ class ReviewLogRepository:
         self.session.add(review_log)
         await self.session.flush()
         return review_log
+
+    async def delete_by_flashcard_id(self, *, flashcard_id: str, user_id: str) -> None:
+        await self.session.execute(
+            delete(ReviewLog).where(
+                ReviewLog.flashcard_id == flashcard_id,
+                ReviewLog.user_id == user_id,
+            )
+        )
+
+    async def delete_by_user_id(self, *, user_id: str) -> None:
+        await self.session.execute(delete(ReviewLog).where(ReviewLog.user_id == user_id))

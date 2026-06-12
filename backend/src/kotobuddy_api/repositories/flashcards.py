@@ -4,7 +4,7 @@ from uuid import uuid4
 
 from datetime import UTC, datetime
 
-from sqlalchemy import or_, select
+from sqlalchemy import or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from kotobuddy_api.db.models.flashcard import Flashcard
@@ -100,3 +100,18 @@ class FlashcardRepository:
             await self.session.delete(flashcard)
         await self.session.flush()
         return count
+
+    async def clear_source_text_references(
+        self,
+        *,
+        saved_text_id: str,
+        user_id: str,
+    ) -> None:
+        await self.session.execute(
+            update(Flashcard)
+            .where(
+                Flashcard.user_id == user_id,
+                Flashcard.source_text_id == saved_text_id,
+            )
+            .values(source_text_id=None)
+        )

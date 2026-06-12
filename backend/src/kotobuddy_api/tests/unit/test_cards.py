@@ -11,6 +11,7 @@ from kotobuddy_api.api.dependencies.db import db_session
 from kotobuddy_api.db import models  # noqa: F401
 from kotobuddy_api.db.base import Base
 from kotobuddy_api.db.models.flashcard import Flashcard
+from kotobuddy_api.db.models.review_log import ReviewLog
 from kotobuddy_api.main import app
 
 
@@ -127,6 +128,31 @@ async def test_delete_flashcard_removes_record_from_storage(client: AsyncClient)
 
 
 @pytest.mark.asyncio
+async def test_delete_flashcard_removes_associated_review_logs(client: AsyncClient) -> None:
+    await register_and_entitle_user(client, "reader@example.com")
+    create_response = await client.post("/api/v1/cards", json=build_flashcard_payload())
+    flashcard_id = create_response.json()["id"]
+
+    answer_response = await client.post(
+        "/api/v1/reviews/answer",
+        json={"flashcardId": flashcard_id, "response": "good"},
+    )
+    assert answer_response.status_code == 200
+
+    delete_response = await client.delete(f"/api/v1/cards/{flashcard_id}")
+
+    assert delete_response.status_code == 200
+
+    session_factory = app.state.test_session_factory
+    async with session_factory() as session:
+        remaining_logs = (await session.execute(select(ReviewLog))).scalars().all()
+        remaining_flashcards = (await session.execute(select(Flashcard))).scalars().all()
+
+    assert remaining_logs == []
+    assert remaining_flashcards == []
+
+
+@pytest.mark.asyncio
 async def test_delete_flashcard_rejects_missing_card(client: AsyncClient) -> None:
     await register_and_entitle_user(client, "reader@example.com")
 
@@ -165,3 +191,28 @@ async def test_delete_all_flashcards_removes_only_current_user_records(client: A
 
     assert reader_list_response.status_code == 200
     assert len(reader_list_response.json()["items"]) == 2
+
+
+@pytest.mark.asyncio
+async def test_delete_all_flashcards_clears_review_logs_for_current_user(client: AsyncClient) -> None:
+    await register_and_entitle_user(client, "reader@example.com")
+    create_response = await client.post("/api/v1/cards", json=build_flashcard_payload())
+    flashcard_id = create_response.json()["id"]
+    answer_response = await client.post(
+        "/api/v1/reviews/answer",
+        json={"flashcardId": flashcard_id, "response": "good"},
+    )
+    assert answer_response.status_code == 200
+
+    delete_response = await client.delete("/api/v1/cards")
+
+    assert delete_response.status_code == 200
+    assert delete_response.json() == {"status": "deleted_all", "count": 1}
+
+    session_factory = app.state.test_session_factory
+    async with session_factory() as session:
+        remaining_logs = (await session.execute(select(ReviewLog))).scalars().all()
+        remaining_flashcards = (await session.execute(select(Flashcard))).scalars().all()
+
+    assert remaining_logs == []
+    assert remaining_flashcards == []

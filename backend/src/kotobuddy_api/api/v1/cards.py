@@ -6,6 +6,7 @@ from kotobuddy_api.api.dependencies.billing import require_active_entitlement
 from kotobuddy_api.api.dependencies.db import db_session
 from kotobuddy_api.api.errors.handlers import ApiError
 from kotobuddy_api.repositories.flashcards import FlashcardRepository
+from kotobuddy_api.repositories.review_logs import ReviewLogRepository
 from kotobuddy_api.repositories.saved_texts import SavedTextRepository
 from kotobuddy_api.schemas.cards import (
     CreateFlashcardRequest,
@@ -102,8 +103,8 @@ async def delete_card(
     _entitlement=Depends(require_active_entitlement),
     session: AsyncSession = Depends(db_session),
 ) -> DeleteFlashcardResponse:
-    repository = FlashcardRepository(session)
-    flashcard = await repository.get_by_id_and_user_id(
+    flashcard_repository = FlashcardRepository(session)
+    flashcard = await flashcard_repository.get_by_id_and_user_id(
         flashcard_id=flashcard_id,
         user_id=user_id,
     )
@@ -114,7 +115,11 @@ async def delete_card(
             status_code=404,
         )
 
-    await repository.delete(flashcard)
+    await ReviewLogRepository(session).delete_by_flashcard_id(
+        flashcard_id=flashcard_id,
+        user_id=user_id,
+    )
+    await flashcard_repository.delete(flashcard)
     await session.commit()
     return DeleteFlashcardResponse(id=flashcard_id)
 
@@ -125,6 +130,7 @@ async def delete_all_cards(
     _entitlement=Depends(require_active_entitlement),
     session: AsyncSession = Depends(db_session),
 ) -> DeleteAllFlashcardsResponse:
+    await ReviewLogRepository(session).delete_by_user_id(user_id=user_id)
     deleted_count = await FlashcardRepository(session).delete_all_by_user_id(user_id=user_id)
     await session.commit()
     return DeleteAllFlashcardsResponse(count=deleted_count)

@@ -10,6 +10,7 @@ from sqlalchemy.pool import StaticPool
 from kotobuddy_api.api.dependencies.db import db_session
 from kotobuddy_api.db import models  # noqa: F401
 from kotobuddy_api.db.base import Base
+from kotobuddy_api.db.models.flashcard import Flashcard
 from kotobuddy_api.db.models.saved_text import SavedText
 from kotobuddy_api.main import app
 
@@ -306,3 +307,46 @@ async def test_delete_saved_text_rejects_foreign_owner(client: AsyncClient) -> N
 
     assert delete_response.status_code == 404
     assert delete_response.json()["code"] == "saved_text_not_found"
+
+
+@pytest.mark.asyncio
+async def test_delete_saved_text_clears_flashcard_source_reference_but_keeps_flashcard(
+    client: AsyncClient,
+) -> None:
+    await register_and_entitle_user(client, "reader@example.com")
+    create_response = await client.post("/api/v1/texts", json=build_saved_text_payload())
+    saved_text = create_response.json()
+
+    flashcard_response = await client.post(
+        "/api/v1/cards",
+        json={
+            "lemma": "読む",
+            "surface": "読み",
+            "reading": "ヨミ",
+            "partOfSpeech": "verb",
+            "definition": "to read",
+            "sourceTextId": saved_text["id"],
+            "sourceTitle": saved_text["title"],
+        },
+    )
+    assert flashcard_response.status_code == 201
+
+    delete_response = await client.delete(f"/api/v1/texts/{saved_text['id']}")
+
+    assert delete_response.status_code == 200
+
+    cards_response = await client.get("/api/v1/cards")
+    assert cards_response.status_code == 200
+    cards = cards_response.json()["items"]
+    assert len(cards) == 1
+    assert cards[0]["sourceTextId"] is None
+    assert cards[0]["sourceTitle"] == saved_text["title"]
+
+    session_factory = app.state.test_session_factory
+    async with session_factory() as session:
+        remaining_texts = (await session.execute(select(SavedText))).scalars().all()
+        remaining_flashcards = (await session.execute(select(Flashcard))).scalars().all()
+
+    assert remaining_texts == []
+    assert len(remaining_flashcards) == 1
+    assert remaining_flashcards[0].source_text_id is None
