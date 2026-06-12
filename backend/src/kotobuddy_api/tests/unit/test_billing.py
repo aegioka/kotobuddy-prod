@@ -168,6 +168,48 @@ async def test_start_trial_rejects_when_trial_is_already_active(client: AsyncCli
 
 
 @pytest.mark.asyncio
+async def test_cancel_trial_ends_access_immediately(client: AsyncClient) -> None:
+    await register_user(client)
+
+    response = await client.post("/api/v1/billing/cancel")
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "canceled"
+    assert response.json()["isEntitled"] is False
+    assert response.json()["canStartTrial"] is False
+
+    status_response = await client.get("/api/v1/billing/status")
+    assert status_response.status_code == 200
+    assert status_response.json()["status"] == "canceled"
+    assert status_response.json()["isEntitled"] is False
+
+
+@pytest.mark.asyncio
+async def test_cancel_requires_active_access(client: AsyncClient) -> None:
+    response = await client.post("/api/v1/billing/cancel")
+
+    assert response.status_code == 401
+    assert response.json()["code"] == "auth_required"
+
+
+@pytest.mark.asyncio
+async def test_cancel_paid_subscription_requires_stripe_portal(client: AsyncClient) -> None:
+    await register_user(client)
+
+    session_factory = app.state.test_session_factory
+    async with session_factory() as session:
+        subscription = (await session.execute(select(Subscription))).scalar_one()
+        subscription.status = "active"
+        subscription.stripe_customer_id = "cus_test_123"
+        await session.commit()
+
+    response = await client.post("/api/v1/billing/cancel")
+
+    assert response.status_code == 409
+    assert response.json()["code"] == "billing_portal_required"
+
+
+@pytest.mark.asyncio
 async def test_billing_status_is_not_rate_limited_during_normal_navigation(
     client: AsyncClient,
 ) -> None:

@@ -8,6 +8,7 @@ import {
 } from "@/features/account/hooks/use-account-settings";
 import {
   useBillingStatus,
+  useCancelBillingAccess,
   useCreateCustomerPortalSession,
   useStartTrial,
 } from "@/features/billing/hooks/use-billing-status";
@@ -52,6 +53,7 @@ function describeAuthMethod({
 export function AccountSettingsPanel() {
   const accountQuery = useAccountSettings();
   const billingQuery = useBillingStatus();
+  const cancelAccessMutation = useCancelBillingAccess();
   const portalMutation = useCreateCustomerPortalSession();
   const startTrialMutation = useStartTrial();
   const passwordResetMutation = useRequestPasswordResetForCurrentUser();
@@ -71,11 +73,16 @@ export function AccountSettingsPanel() {
   const actionError =
     portalMutation.error instanceof ApiClientError
       ? portalMutation.error.message
-      : startTrialMutation.error instanceof ApiClientError
-        ? startTrialMutation.error.message
+        : startTrialMutation.error instanceof ApiClientError
+          ? startTrialMutation.error.message
+          : cancelAccessMutation.error instanceof ApiClientError
+            ? cancelAccessMutation.error.message
         : passwordResetMutation.error instanceof ApiClientError
           ? passwordResetMutation.error.message
-          : portalMutation.error || startTrialMutation.error || passwordResetMutation.error
+          : portalMutation.error ||
+              startTrialMutation.error ||
+              cancelAccessMutation.error ||
+              passwordResetMutation.error
             ? "Something went wrong while updating your account."
             : null;
 
@@ -86,6 +93,17 @@ export function AccountSettingsPanel() {
 
   async function handleStartTrial() {
     await startTrialMutation.mutateAsync();
+  }
+
+  async function handleCancelAccess() {
+    const confirmed = window.confirm(
+      "End your free trial now? This will immediately remove study access for this account.",
+    );
+    if (!confirmed) {
+      return;
+    }
+
+    await cancelAccessMutation.mutateAsync();
   }
 
   async function handlePasswordReset(email: string) {
@@ -228,7 +246,9 @@ export function AccountSettingsPanel() {
               <p className="account-settings__copy">
                 {billingQuery.data.hasStripeCustomer
                   ? "Stripe handles billing-method changes, cancellation, and reactivation from the hosted billing portal."
-                  : "Once checkout is complete, Stripe will become the place to update your billing method or cancel later."}
+                  : billingQuery.data.status === "trialing"
+                    ? "You can end the free trial directly from this page at any time."
+                    : "Once checkout is complete, Stripe will become the place to update your billing method or cancel later."}
               </p>
               <dl className="account-settings__meta">
                 <div>
@@ -269,6 +289,18 @@ export function AccountSettingsPanel() {
                     {portalMutation.isPending
                       ? "Opening Stripe..."
                       : "Manage billing method and subscription"}
+                  </button>
+                ) : null}
+                {billingQuery.data.status === "trialing" && !billingQuery.data.hasStripeCustomer ? (
+                  <button
+                    className="danger-button"
+                    disabled={cancelAccessMutation.isPending}
+                    onClick={() => {
+                      void handleCancelAccess();
+                    }}
+                    type="button"
+                  >
+                    {cancelAccessMutation.isPending ? "Ending trial..." : "End free trial now"}
                   </button>
                 ) : null}
                 <Link className="button-link button-link--secondary" href={routes.billingSettings}>

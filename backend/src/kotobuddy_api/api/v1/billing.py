@@ -17,6 +17,7 @@ from kotobuddy_api.schemas.billing import BillingRedirectResponse, BillingStatus
 from kotobuddy_api.services.billing.checkout import create_checkout_redirect
 from kotobuddy_api.services.billing.customer_portal import create_customer_portal_redirect
 from kotobuddy_api.services.billing.entitlements import get_billing_snapshot, start_trial
+from kotobuddy_api.services.billing.entitlements import cancel_access
 from kotobuddy_api.services.billing.webhooks import (
     build_webhook_success_response,
     process_stripe_event,
@@ -50,6 +51,22 @@ async def activate_trial(
     session: AsyncSession = Depends(db_session),
 ) -> BillingStatusResponse:
     snapshot = await start_trial(SubscriptionRepository(session), user_id=user_id)
+    await session.commit()
+    return BillingStatusResponse(
+        status=snapshot.status,
+        current_period_ends_at=snapshot.current_period_ends_at,
+        can_start_trial=snapshot.can_start_trial,
+        has_stripe_customer=snapshot.has_stripe_customer,
+        is_entitled=snapshot.is_entitled,
+    )
+
+
+@router.post("/cancel", response_model=BillingStatusResponse)
+async def cancel_billing_access(
+    user_id: str = Depends(require_authenticated_user_id),
+    session: AsyncSession = Depends(db_session),
+) -> BillingStatusResponse:
+    snapshot = await cancel_access(SubscriptionRepository(session), user_id=user_id)
     await session.commit()
     return BillingStatusResponse(
         status=snapshot.status,

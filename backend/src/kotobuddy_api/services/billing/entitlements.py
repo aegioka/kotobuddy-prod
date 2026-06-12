@@ -151,3 +151,31 @@ async def start_trial(
         await subscription_repository.session.flush()
 
     return snapshot_subscription(current_subscription)
+
+
+async def cancel_access(
+    subscription_repository: SubscriptionRepository,
+    *,
+    user_id: str,
+) -> BillingSnapshot:
+    current_subscription = await subscription_repository.get_by_user_id(user_id)
+    current_snapshot = snapshot_subscription(current_subscription)
+
+    if current_subscription is None or not current_snapshot.is_entitled:
+        raise ApiError(
+            code="no_active_access",
+            message="There is no active trial or subscription to cancel.",
+            status_code=status.HTTP_409_CONFLICT,
+        )
+
+    if current_subscription.stripe_customer_id:
+        raise ApiError(
+            code="billing_portal_required",
+            message="Use the Stripe billing portal to cancel this subscription.",
+            status_code=status.HTTP_409_CONFLICT,
+        )
+
+    current_subscription.status = "canceled"
+    current_subscription.current_period_ends_at = datetime.now(UTC)
+    await subscription_repository.session.flush()
+    return snapshot_subscription(current_subscription)

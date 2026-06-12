@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
+  cancelBillingAccess,
   createCheckoutSession,
   createCustomerPortalSession,
   getBillingStatus,
@@ -24,6 +25,17 @@ export function useStartTrial() {
 
   return useMutation({
     mutationFn: startTrial,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.billing });
+    },
+  });
+}
+
+export function useCancelBillingAccess() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: cancelBillingAccess,
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.billing });
     },

@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useCancelBillingAccess,
   useCreateCheckoutSession,
   useCreateCustomerPortalSession,
   useBillingStatus,
@@ -25,11 +26,13 @@ export function BillingSettingsPanel({
 }) {
   const billingQuery = useBillingStatus();
   const startTrialMutation = useStartTrial();
+  const cancelAccessMutation = useCancelBillingAccess();
   const checkoutMutation = useCreateCheckoutSession();
   const portalMutation = useCreateCustomerPortalSession();
 
   const error =
     startTrialMutation.error ??
+    cancelAccessMutation.error ??
     checkoutMutation.error ??
     portalMutation.error;
   const errorMessage =
@@ -43,6 +46,17 @@ export function BillingSettingsPanel({
 
   async function handleStartTrial() {
     await startTrialMutation.mutateAsync();
+  }
+
+  async function handleCancelAccess() {
+    const confirmed = window.confirm(
+      "End your free trial now? This will immediately remove study access for this account.",
+    );
+    if (!confirmed) {
+      return;
+    }
+
+    await cancelAccessMutation.mutateAsync();
   }
 
   async function handleCheckout() {
@@ -105,7 +119,11 @@ export function BillingSettingsPanel({
         {endsAt ? (
           <p className="dashboard-gate__body">Current access window ends on {endsAt}.</p>
         ) : null}
-        {billingQuery.data.hasStripeCustomer ? (
+        {billingQuery.data.status === "trialing" && !billingQuery.data.hasStripeCustomer ? (
+          <p className="dashboard-gate__body">
+            You can end the free trial right now from this page if you no longer want access.
+          </p>
+        ) : billingQuery.data.hasStripeCustomer ? (
           <p className="dashboard-gate__body">
             To stop future charges or change your billing method, use the Stripe management portal below.
           </p>
@@ -126,6 +144,18 @@ export function BillingSettingsPanel({
               type="button"
             >
               {startTrialMutation.isPending ? "Starting trial..." : "Start seven-day trial"}
+            </button>
+          ) : null}
+          {billingQuery.data.status === "trialing" && !billingQuery.data.hasStripeCustomer ? (
+            <button
+              className="danger-button"
+              disabled={cancelAccessMutation.isPending}
+              onClick={() => {
+                void handleCancelAccess();
+              }}
+              type="button"
+            >
+              {cancelAccessMutation.isPending ? "Ending trial..." : "End free trial now"}
             </button>
           ) : null}
           {!billingQuery.data.isEntitled || billingQuery.data.status === "trialing" ? (

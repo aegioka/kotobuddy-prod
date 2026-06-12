@@ -12,6 +12,12 @@ export function startTrial() {
   });
 }
 
+export function cancelBillingAccess() {
+  return httpClient<BillingStatus>("/billing/cancel", {
+    method: "POST",
+  });
+}
+
 export function createCheckoutSession() {
   return httpClient<{ url: string }>("/billing/checkout", {
     method: "POST",
