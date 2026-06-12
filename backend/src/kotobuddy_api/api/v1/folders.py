@@ -1,13 +1,20 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from kotobuddy_api.api.dependencies.auth import require_authenticated_user_id
 from kotobuddy_api.api.dependencies.billing import require_active_entitlement
 from kotobuddy_api.api.dependencies.db import db_session
 from kotobuddy_api.repositories.folders import FolderRepository
-from kotobuddy_api.schemas.folders import CreateFolderRequest, FolderListResponse, FolderSummary
+from kotobuddy_api.schemas.folders import (
+    CreateFolderRequest,
+    DeleteFolderMode,
+    DeleteFolderResponse,
+    FolderListResponse,
+    FolderSummary,
+)
 from kotobuddy_api.services.library.folders import (
     create_folder as create_folder_service,
+    delete_folder as delete_folder_service,
     list_folders as list_folders_service,
 )
 
@@ -55,4 +62,27 @@ async def create_folder_route(
         name=snapshot.name,
         created_at=snapshot.created_at,
         text_count=snapshot.text_count,
+    )
+
+
+@router.delete("/{folder_id}", response_model=DeleteFolderResponse)
+async def delete_folder_route(
+    folder_id: str,
+    mode: DeleteFolderMode = Query(default="preserve_texts"),
+    user_id: str = Depends(require_authenticated_user_id),
+    _entitlement=Depends(require_active_entitlement),
+    session: AsyncSession = Depends(db_session),
+) -> DeleteFolderResponse:
+    snapshot = await delete_folder_service(
+        FolderRepository(session),
+        user_id=user_id,
+        folder_id=folder_id,
+        mode=mode,
+    )
+    await session.commit()
+    return DeleteFolderResponse(
+        id=snapshot.id,
+        mode=snapshot.mode,
+        unfoldered_text_count=snapshot.unfoldered_text_count,
+        deleted_text_count=snapshot.deleted_text_count,
     )

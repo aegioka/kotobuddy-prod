@@ -36,6 +36,16 @@ export type DeleteSavedTextResponse = {
   folderId: string | null;
 };
 
+export type DeleteFolderMode = "preserve_texts" | "delete_texts";
+
+export type DeleteFolderResponse = {
+  status: "deleted";
+  id: string;
+  mode: DeleteFolderMode;
+  unfolderedTextCount: number;
+  deletedTextCount: number;
+};
+
 export type FolderListResponse = {
   items: Folder[];
 };

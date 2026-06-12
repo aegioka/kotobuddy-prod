@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -30,3 +31,14 @@ class FolderSummary(FolderSchemaModel):
 
 class FolderListResponse(FolderSchemaModel):
     items: list[FolderSummary]
+
+
+DeleteFolderMode = Literal["preserve_texts", "delete_texts"]
+
+
+class DeleteFolderResponse(FolderSchemaModel):
+    status: str = "deleted"
+    id: str
+    mode: DeleteFolderMode
+    unfoldered_text_count: int
+    deleted_text_count: int

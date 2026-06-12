@@ -3,6 +3,8 @@ import { httpClient } from "@/lib/api-client/http-client";
 import type {
   CreateFolderPayload,
   CreateSavedTextPayload,
+  DeleteFolderMode,
+  DeleteFolderResponse,
   DeleteSavedTextResponse,
   Folder,
   FolderListResponse,
@@ -22,6 +24,13 @@ export function getFolders() {
 
 export function getSavedText(textId: string) {
   return httpClient<SavedTextDetail>(`/texts/${textId}`);
+}
+
+export function deleteFolder(folderId: string, mode: DeleteFolderMode) {
+  const query = `?mode=${encodeURIComponent(mode)}`;
+  return httpClient<DeleteFolderResponse>(`/folders/${folderId}${query}`, {
+    method: "DELETE",
+  });
 }
 
 export function deleteSavedText(textId: string) {
