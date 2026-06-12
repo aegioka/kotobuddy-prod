@@ -65,7 +65,7 @@ async def test_authenticated_learning_loop_flows_end_to_end(client: AsyncClient)
     analysis = reader_response.json()
     assert analysis["tokens"]
 
-    first_token = analysis["tokens"][0]
+    target_token = next(token for token in analysis["tokens"] if token["surface"] == "読み")
     save_response = await client.post(
         "/api/v1/texts",
         json={
@@ -101,16 +101,17 @@ async def test_authenticated_learning_loop_flows_end_to_end(client: AsyncClient)
     flashcard_response = await client.post(
         "/api/v1/cards",
         json={
-            "lemma": first_token["lemma"],
-            "surface": first_token["surface"],
-            "reading": first_token["reading"],
-            "partOfSpeech": first_token["partOfSpeech"],
-            "definition": first_token["definition"],
+            "lemma": target_token["lemma"],
+            "surface": target_token["surface"],
+            "reading": target_token["lemmaReading"],
+            "partOfSpeech": target_token["partOfSpeech"],
+            "definition": target_token["definition"],
             "sourceTextId": saved_text["id"],
             "sourceTitle": saved_text["title"],
         },
     )
     assert flashcard_response.status_code == 201
+    assert flashcard_response.json()["reading"] == "ヨム"
 
     flashcards_list_response = await client.get("/api/v1/cards")
     assert flashcards_list_response.status_code == 200

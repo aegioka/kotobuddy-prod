@@ -6,6 +6,7 @@ from datetime import datetime
 from kotobuddy_api.api.errors.handlers import ApiError
 from kotobuddy_api.repositories.folders import FolderRepository
 from kotobuddy_api.repositories.saved_texts import SavedTextRepository
+from kotobuddy_api.services.language_engine.japanese.tokenizer import resolve_lemma_reading
 from kotobuddy_api.services.library.folders import create_folder, validate_folder_name
 
 
@@ -26,6 +27,7 @@ class SavedTextTokenSnapshot:
     surface: str
     lemma: str
     reading: str | None
+    lemma_reading: str | None
     part_of_speech: str
     definition: str | None
     start_index: int
@@ -165,6 +167,7 @@ async def get_saved_text_detail(
                 surface=token.surface,
                 lemma=token.lemma,
                 reading=token.reading,
+                lemma_reading=resolve_lemma_reading(token.lemma, token.reading),
                 part_of_speech=token.part_of_speech,
                 definition=token.definition,
                 start_index=token.start_index,

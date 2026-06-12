@@ -24,6 +24,7 @@ class ReaderTokenResponse(ReaderSchemaModel):
     surface: str
     lemma: str
     reading: str | None = None
+    lemma_reading: str | None = None
     part_of_speech: str
     definition: str | None = None
     start_index: int

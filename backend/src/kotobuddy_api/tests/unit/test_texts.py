@@ -228,6 +228,7 @@ async def test_get_saved_text_detail_returns_owned_analysis_snapshot(client: Asy
     assert payload["text"] == "日本語を読みます。"
     assert payload["tokens"]
     assert payload["tokens"][0]["surface"] == "日本語"
+    assert payload["tokens"][2]["lemmaReading"] == "ヨム"
 
 
 @pytest.mark.asyncio

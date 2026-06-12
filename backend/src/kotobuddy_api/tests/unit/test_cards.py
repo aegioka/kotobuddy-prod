@@ -78,6 +78,7 @@ async def test_create_flashcard_persists_token_fields(client: AsyncClient) -> No
     payload = response.json()
     assert payload["lemma"] == "する"
     assert payload["surface"] == "します"
+    assert payload["reading"] == "スル"
     assert payload["sourceTitle"] == "Norwegian Wood - Page 14"
 
 

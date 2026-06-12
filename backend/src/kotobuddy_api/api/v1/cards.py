@@ -16,6 +16,7 @@ from kotobuddy_api.schemas.cards import (
     FlashcardSummary,
 )
 from kotobuddy_api.services.flashcards.create import create_flashcard
+from kotobuddy_api.services.language_engine.japanese.tokenizer import resolve_lemma_reading
 from kotobuddy_api.services.flashcards.deck_queries import list_flashcards
 
 router = APIRouter()
@@ -75,7 +76,7 @@ async def create_card(
         user_id=user_id,
         lemma=payload.lemma,
         surface=payload.surface,
-        reading=payload.reading,
+        reading=resolve_lemma_reading(payload.lemma, payload.reading),
         part_of_speech=payload.part_of_speech,
         definition=payload.definition,
         source_text_id=payload.source_text_id,

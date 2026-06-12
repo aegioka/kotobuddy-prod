@@ -3,6 +3,7 @@ export type ReaderToken = {
   surface: string;
   lemma: string;
   reading: string | null;
+  lemmaReading: string | null;
   partOfSpeech: string;
   definition: string | null;
   startIndex: number;

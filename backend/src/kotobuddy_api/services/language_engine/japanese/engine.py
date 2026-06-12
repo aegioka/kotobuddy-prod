@@ -19,6 +19,7 @@ class JapaneseLanguageEngine(LanguageEngine):
                 surface=token.surface,
                 lemma=token.lemma,
                 reading=token.reading,
+                lemma_reading=token.lemma_reading,
                 part_of_speech=token.part_of_speech,
                 definition=self._resolve_definition(
                     token.lemma,

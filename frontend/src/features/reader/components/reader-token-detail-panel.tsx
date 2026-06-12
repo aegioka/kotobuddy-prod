@@ -40,7 +40,7 @@ export function ReaderTokenDetailPanel({
       await createFlashcard.mutateAsync({
         lemma: token.lemma,
         surface: token.surface,
-        reading: token.reading,
+        reading: token.lemmaReading ?? token.reading,
         partOfSpeech: token.partOfSpeech,
         definition: token.definition,
         sourceTextId,
@@ -68,7 +68,7 @@ export function ReaderTokenDetailPanel({
         </div>
         <div>
           <dt>Reading</dt>
-          <dd>{token.reading ?? "—"}</dd>
+          <dd>{token.lemmaReading ?? token.reading ?? "—"}</dd>
         </div>
         <div>
           <dt>Part of speech</dt>
