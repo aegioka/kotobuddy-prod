@@ -2,6 +2,10 @@
 
 import type { ReaderAnalysis, ReaderToken } from "@/features/reader/types";
 
+export function getReaderTokenElementId(tokenId: string) {
+  return `reader-token-${tokenId}`;
+}
+
 type ReaderInlineProseProps = {
   session: ReaderAnalysis;
   selectedTokenId: string | null;
@@ -68,6 +72,7 @@ export function ReaderInlineProse({
         ) : (
           <button
             key={segment.key}
+            id={getReaderTokenElementId(segment.token.id)}
             type="button"
             className={
               segment.token.id === selectedTokenId

@@ -11,6 +11,8 @@ type ReaderTokenDetailPanelProps = {
   sourceTextId?: string | null;
   sourceTitle?: string | null;
   onClearSelection?: () => void;
+  onJumpToSelection?: () => void;
+  onJumpToTop?: () => void;
 };
 
 export function ReaderTokenDetailPanel({
@@ -18,6 +20,8 @@ export function ReaderTokenDetailPanel({
   sourceTextId,
   sourceTitle,
   onClearSelection,
+  onJumpToSelection,
+  onJumpToTop,
 }: ReaderTokenDetailPanelProps) {
   const { data } = useFlashcards();
   const createFlashcard = useCreateFlashcard();
@@ -91,6 +95,24 @@ export function ReaderTokenDetailPanel({
               ? "Already in study list"
               : "Add to Flashcards"}
         </button>
+        {onJumpToSelection ? (
+          <button
+            type="button"
+            className="button-link button-link--secondary"
+            onClick={onJumpToSelection}
+          >
+            Return to selected word
+          </button>
+        ) : null}
+        {onJumpToTop ? (
+          <button
+            type="button"
+            className="button-link button-link--secondary"
+            onClick={onJumpToTop}
+          >
+            Go to top
+          </button>
+        ) : null}
         {onClearSelection ? (
           <button
             type="button"

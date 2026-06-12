@@ -5,7 +5,10 @@ import { useEffect, useMemo, useState } from "react";
 
 import { ReaderShell } from "@/components/reader/reader-shell";
 import { useCreateSavedText, useFolders } from "@/features/library/hooks/use-library";
-import { ReaderInlineProse } from "@/features/reader/components/reader-inline-prose";
+import {
+  getReaderTokenElementId,
+  ReaderInlineProse,
+} from "@/features/reader/components/reader-inline-prose";
 import { ReaderTokenDetailPanel } from "@/features/reader/components/reader-token-detail-panel";
 import {
   loadReaderSession,
@@ -43,6 +46,19 @@ export function ReaderSessionView({
       ? storedSelectedTokenId
       : null;
   }, [session, storedSelectedTokenId]);
+
+  function jumpToSelectedToken() {
+    if (!selectedTokenId) {
+      return;
+    }
+
+    const target = document.getElementById(getReaderTokenElementId(selectedTokenId));
+    target?.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
+  }
+
+  function jumpToTop() {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
 
   useEffect(() => {
     saveSelectedTokenId(sessionId, selectedTokenId);
@@ -204,6 +220,8 @@ export function ReaderSessionView({
           selectedToken ? (
             <ReaderTokenDetailPanel
               token={selectedToken}
+              onJumpToSelection={jumpToSelectedToken}
+              onJumpToTop={jumpToTop}
               onClearSelection={() => setStoredSelectedTokenId(null)}
             />
           ) : (

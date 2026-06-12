@@ -788,6 +788,14 @@ input {
   box-shadow: var(--shadow-soft);
 }
 
+.reader-shell__panel {
+  position: sticky;
+  top: 1rem;
+  align-self: start;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+}
+
 .reader-shell__title {
   margin: 0;
   font-size: 1.6rem;
@@ -1273,6 +1281,12 @@ input {
   .reader-token-detail__grid,
   .account-settings__meta {
     grid-template-columns: 1fr;
+  }
+
+  .reader-shell__panel {
+    position: static;
+    max-height: none;
+    overflow: visible;
   }
 
   .library-card__meta {

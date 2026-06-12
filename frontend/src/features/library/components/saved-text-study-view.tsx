@@ -6,7 +6,10 @@ import { useMemo, useState } from "react";
 
 import { ReaderShell } from "@/components/reader/reader-shell";
 import { useDeleteSavedText, useSavedText } from "@/features/library/hooks/use-library";
-import { ReaderInlineProse } from "@/features/reader/components/reader-inline-prose";
+import {
+  getReaderTokenElementId,
+  ReaderInlineProse,
+} from "@/features/reader/components/reader-inline-prose";
 import { ReaderTokenDetailPanel } from "@/features/reader/components/reader-token-detail-panel";
 import type { ReaderAnalysis } from "@/features/reader/types";
 import { ApiClientError } from "@/lib/api-client/errors";
@@ -64,6 +67,19 @@ export function SavedTextStudyView({ textId }: { textId: string }) {
   }
 
   const selectedToken = session.tokens.find((token) => token.id === selectedTokenId) ?? null;
+
+  function jumpToSelectedToken() {
+    if (!selectedTokenId) {
+      return;
+    }
+
+    const target = document.getElementById(getReaderTokenElementId(selectedTokenId));
+    target?.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
+  }
+
+  function jumpToTop() {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
 
   async function handleDelete() {
     if (!data) {
@@ -131,6 +147,8 @@ export function SavedTextStudyView({ textId }: { textId: string }) {
               token={selectedToken}
               sourceTextId={data.id}
               sourceTitle={data.title}
+              onJumpToSelection={jumpToSelectedToken}
+              onJumpToTop={jumpToTop}
               onClearSelection={() => setSelectedTokenId(null)}
             />
           ) : (
