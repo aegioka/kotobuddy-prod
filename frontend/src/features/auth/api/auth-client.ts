@@ -1,4 +1,4 @@
-import { env } from "@/lib/config/env";
+import { resolveBrowserApiBaseUrl } from "@/lib/config/env";
 import { httpClient } from "@/lib/api-client/http-client";
 
 import type {
@@ -46,8 +46,10 @@ export function buildGoogleSignInUrl({
   entry: "login" | "register";
   redirectTo?: string;
 }) {
-  const searchParams = new URLSearchParams();
+  const url = new URL(`${resolveBrowserApiBaseUrl()}/auth/google/start`);
+  const searchParams = new URLSearchParams(url.search);
   searchParams.set("entry", entry);
   searchParams.set("redirectTo", redirectTo || "/dashboard");
-  return `${env.apiProxyBasePath}/auth/google/start?${searchParams.toString()}`;
+  url.search = searchParams.toString();
+  return url.toString();
 }

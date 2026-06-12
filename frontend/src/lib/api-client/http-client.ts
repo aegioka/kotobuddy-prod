@@ -1,4 +1,4 @@
-import { env } from "@/lib/config/env";
+import { resolveBrowserApiBaseUrl } from "@/lib/config/env";
 import { ApiClientError, isApiErrorPayload } from "@/lib/api-client/errors";
 
 type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
@@ -7,7 +7,7 @@ export async function httpClient<T>(
   path: string,
   init?: RequestInit & { method?: HttpMethod },
 ): Promise<T> {
-  const response = await fetch(`${env.apiProxyBasePath}${path}`, {
+  const response = await fetch(`${resolveBrowserApiBaseUrl()}${path}`, {
     credentials: "include",
     headers: {
       "Content-Type": "application/json",
