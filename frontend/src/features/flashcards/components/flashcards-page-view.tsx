@@ -59,11 +59,15 @@ export function FlashcardsPageView() {
           {data.items.map((flashcard) => (
             <article className="library-card" key={flashcard.id}>
               <p className="reader-shell__eyebrow">Flashcard</p>
-              <h2>{flashcard.surface}</h2>
+              <h2>{flashcard.lemma}</h2>
               <dl className="library-card__meta">
                 <div>
-                  <dt>Lemma</dt>
+                  <dt>Base form</dt>
                   <dd>{flashcard.lemma}</dd>
+                </div>
+                <div>
+                  <dt>Seen as</dt>
+                  <dd>{flashcard.surface}</dd>
                 </div>
                 <div>
                   <dt>Reading</dt>

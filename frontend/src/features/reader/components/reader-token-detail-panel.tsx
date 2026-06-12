@@ -56,14 +56,10 @@ export function ReaderTokenDetailPanel({
   return (
     <div className="reader-token-detail">
       <p className="reader-shell__eyebrow">Selected token</p>
-      <h2 className="reader-shell__title">{token.surface}</h2>
+      <h2 className="reader-shell__title">{token.lemma}</h2>
       <dl className="reader-token-detail__grid">
         <div>
-          <dt>Surface</dt>
-          <dd>{token.surface}</dd>
-        </div>
-        <div>
-          <dt>Lemma</dt>
+          <dt>Base form</dt>
           <dd>{token.lemma}</dd>
         </div>
         <div>
@@ -73,6 +69,10 @@ export function ReaderTokenDetailPanel({
         <div>
           <dt>Part of speech</dt>
           <dd>{token.partOfSpeech}</dd>
+        </div>
+        <div>
+          <dt>Seen as</dt>
+          <dd>{token.surface}</dd>
         </div>
       </dl>
       <p className="reader-shell__copy">

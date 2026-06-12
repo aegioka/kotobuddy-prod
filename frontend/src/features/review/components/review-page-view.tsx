@@ -199,7 +199,7 @@ export function ReviewPageView() {
               {!isCardFlipped ? (
                 <span className="review-flashcard__face">
                   <span className="review-flashcard__prompt">
-                    {currentCard.lemma || currentCard.surface}
+                    {currentCard.lemma}
                   </span>
                   <span className="review-flashcard__hint">
                     Click to flip for reading and meaning
@@ -214,7 +214,10 @@ export function ReviewPageView() {
                     Reading: {currentCard.reading ?? "—"}
                   </span>
                   <span className="review-flashcard__detail">
-                    Surface: {currentCard.surface}
+                    Base form: {currentCard.lemma}
+                  </span>
+                  <span className="review-flashcard__detail">
+                    Seen as: {currentCard.surface}
                   </span>
                   <span className="review-flashcard__detail">
                     Part of speech: {currentCard.partOfSpeech}
