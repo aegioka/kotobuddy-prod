@@ -150,12 +150,12 @@ async def test_reader_analysis_deduplicates_repeated_lookup_targets(monkeypatch)
     engine = JapaneseLanguageEngine()
     lookup_calls: list[tuple[str, str]] = []
 
-    def fake_lookup_entry(lemma: str, surface: str):
+    def fake_lookup_entry(lemma: str, surface: str, *, prefer_kana_only: bool = False):
         lookup_calls.append((lemma, surface))
         return None
 
     monkeypatch.setattr(
-        "kotobuddy_api.services.language_engine.japanese.engine.lookup_entry",
+        "kotobuddy_api.services.language_engine.japanese.definitions.lookup_entry",
         fake_lookup_entry,
     )
 
@@ -163,6 +163,30 @@ async def test_reader_analysis_deduplicates_repeated_lookup_targets(monkeypatch)
 
     repeated_read_calls = [call for call in lookup_calls if call[0] == "読む"]
     assert len(repeated_read_calls) == 1
+
+
+@pytest.mark.asyncio
+async def test_reader_analysis_prefers_grammar_definitions_for_common_particles() -> None:
+    engine = JapaneseLanguageEngine()
+
+    analyzed = await engine.analyze_text("日本語で読みます。本も学校に行く。")
+    by_surface = {token.surface: token for token in analyzed.tokens}
+
+    assert by_surface["で"].definition == "at; in; by; with; using; because of"
+    assert by_surface["も"].definition == "also; too; even"
+    assert by_surface["に"].definition == "at; in; on; to; toward; for; into"
+    assert by_surface["ます"].definition == "polite auxiliary"
+
+
+@pytest.mark.asyncio
+async def test_reader_analysis_keeps_phrase_level_grammar_definitions_readable() -> None:
+    engine = JapaneseLanguageEngine()
+
+    analyzed = await engine.analyze_text("年をとるとともに知恵が増える。")
+    token = next(token for token in analyzed.tokens if token.surface == "とともに")
+
+    assert token.definition is not None
+    assert "together with" in token.definition.lower()
 
 
 @pytest.mark.asyncio

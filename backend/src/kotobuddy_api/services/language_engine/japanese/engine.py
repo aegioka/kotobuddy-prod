@@ -3,8 +3,7 @@ from kotobuddy_api.services.language_engine.base import (
     AnalyzedToken,
     LanguageEngine,
 )
-from kotobuddy_api.services.language_engine.japanese.definitions import format_learner_definition
-from kotobuddy_api.services.language_engine.japanese.dictionary import lookup_entry
+from kotobuddy_api.services.language_engine.japanese.definitions import get_learner_definition
 from kotobuddy_api.services.language_engine.japanese.tokenizer import tokenize_japanese_text
 
 
@@ -24,6 +23,7 @@ class JapaneseLanguageEngine(LanguageEngine):
                 definition=self._resolve_definition(
                     token.lemma,
                     token.surface,
+                    token.part_of_speech,
                     definition_cache,
                 ),
                 start_index=token.start_index,
@@ -37,10 +37,15 @@ class JapaneseLanguageEngine(LanguageEngine):
     def _resolve_definition(
         lemma: str,
         surface: str,
+        part_of_speech: str,
         definition_cache: dict[str, str | None],
     ) -> str | None:
-        lookup_key = lemma or surface
+        lookup_key = f"{part_of_speech}|{lemma or surface}"
         if lookup_key not in definition_cache:
-            definition_cache[lookup_key] = format_learner_definition(lookup_entry(lemma, surface))
+            definition_cache[lookup_key] = get_learner_definition(
+                lemma=lemma,
+                surface=surface,
+                part_of_speech=part_of_speech,
+            )
 
         return definition_cache[lookup_key]
