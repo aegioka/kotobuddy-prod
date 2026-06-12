@@ -7,6 +7,7 @@ from kotobuddy_api.config.settings import Settings
 from kotobuddy_api.integrations.stripe.client import (
     StripeConfigurationError,
     StripeIntegrationError,
+    StripeMissingCustomerError,
     create_checkout_session,
 )
 from kotobuddy_api.repositories.subscriptions import SubscriptionRepository
@@ -37,6 +38,29 @@ async def create_checkout_redirect(
             secret_key=settings.stripe_secret_key,
             price_id=settings.stripe_price_id,
             customer_id=subscription.stripe_customer_id if subscription else None,
+            customer_email=user.email,
+            user_id=user_id,
+            success_url=success_url,
+            cancel_url=cancel_url,
+        )
+    except StripeMissingCustomerError:
+        if subscription is None or not subscription.stripe_customer_id:
+            raise ApiError(
+                code="billing_checkout_failed",
+                message="Stripe checkout could not be started.",
+                status_code=status.HTTP_502_BAD_GATEWAY,
+            )
+
+        await subscription_repository.update_stripe_fields(
+            subscription,
+            stripe_customer_id=None,
+            stripe_subscription_id=None,
+            stripe_price_id=None,
+        )
+        session = create_checkout_session(
+            secret_key=settings.stripe_secret_key,
+            price_id=settings.stripe_price_id,
+            customer_id=None,
             customer_email=user.email,
             user_id=user_id,
             success_url=success_url,

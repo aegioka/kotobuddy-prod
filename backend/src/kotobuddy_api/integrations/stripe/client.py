@@ -13,6 +13,10 @@ class StripeConfigurationError(StripeIntegrationError):
     pass
 
 
+class StripeMissingCustomerError(StripeIntegrationError):
+    pass
+
+
 def require_stripe_secret_key(secret_key: str | None) -> str:
     if not secret_key:
         raise StripeConfigurationError("Stripe billing is not configured.")
@@ -29,6 +33,10 @@ def require_stripe_price_id(price_id: str | None) -> str:
 
 def _configure_stripe(secret_key: str) -> None:
     stripe.api_key = secret_key
+
+
+def _is_missing_customer_error(exc: stripe.InvalidRequestError) -> bool:
+    return getattr(exc, "param", None) == "customer"
 
 
 def create_checkout_session(
@@ -57,6 +65,10 @@ def create_checkout_session(
             subscription_data={"metadata": {"user_id": user_id}},
             metadata={"user_id": user_id},
         )
+    except stripe.InvalidRequestError as exc:
+        if _is_missing_customer_error(exc):
+            raise StripeMissingCustomerError("The saved Stripe customer no longer exists.") from exc
+        raise StripeIntegrationError("Stripe checkout could not be started.") from exc
     except stripe.StripeError as exc:
         raise StripeIntegrationError("Stripe checkout could not be started.") from exc
 
@@ -75,5 +87,9 @@ def create_billing_portal_session(
             customer=customer_id,
             return_url=return_url,
         )
+    except stripe.InvalidRequestError as exc:
+        if _is_missing_customer_error(exc):
+            raise StripeMissingCustomerError("The saved Stripe customer no longer exists.") from exc
+        raise StripeIntegrationError("Stripe billing portal could not be opened.") from exc
     except stripe.StripeError as exc:
         raise StripeIntegrationError("Stripe billing portal could not be opened.") from exc

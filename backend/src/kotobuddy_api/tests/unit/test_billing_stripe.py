@@ -15,6 +15,12 @@ from kotobuddy_api.db import models  # noqa: F401
 from kotobuddy_api.db.base import Base
 from kotobuddy_api.db.models.stripe_event import StripeEvent
 from kotobuddy_api.db.models.subscription import Subscription
+from kotobuddy_api.config.settings import Settings
+from kotobuddy_api.repositories.subscriptions import SubscriptionRepository
+from kotobuddy_api.repositories.users import UserRepository
+from kotobuddy_api.services.billing import checkout as checkout_service
+from kotobuddy_api.services.billing import customer_portal as customer_portal_service
+from kotobuddy_api.integrations.stripe.client import StripeMissingCustomerError
 from kotobuddy_api.main import app
 
 
@@ -146,6 +152,110 @@ async def test_portal_endpoint_returns_hosted_url(
 
     assert response.status_code == 200
     assert response.json() == {"url": "https://billing.stripe.test/session"}
+
+
+@pytest.mark.asyncio
+async def test_checkout_service_recovers_from_stale_stripe_customer(
+    client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    await register_user(client)
+
+    session_factory = app.state.test_session_factory
+    async with session_factory() as session:
+        subscription = (await session.execute(select(Subscription))).scalar_one()
+        subscription.stripe_customer_id = "cus_stale"
+        subscription.stripe_subscription_id = "sub_stale"
+        subscription.stripe_price_id = "price_stale"
+        await session.commit()
+
+    calls: list[str | None] = []
+
+    def fake_create_checkout_session(**kwargs):
+        calls.append(kwargs["customer_id"])
+        if kwargs["customer_id"] == "cus_stale":
+            raise StripeMissingCustomerError("missing customer")
+
+        class FakeCheckoutSession:
+            url = "https://checkout.stripe.test/recovered-session"
+
+        return FakeCheckoutSession()
+
+    monkeypatch.setattr(
+        checkout_service,
+        "create_checkout_session",
+        fake_create_checkout_session,
+    )
+
+    async with session_factory() as session:
+        url = await checkout_service.create_checkout_redirect(
+            UserRepository(session),
+            SubscriptionRepository(session),
+            user_id=(await session.execute(select(Subscription))).scalar_one().user_id,
+            settings=Settings(
+                frontend_url="https://www.kotobuddy.com",
+                stripe_secret_key="sk_test_123",
+                stripe_price_id="price_test_123",
+            ),
+        )
+        await session.commit()
+
+    assert url == "https://checkout.stripe.test/recovered-session"
+    assert calls == ["cus_stale", None]
+
+    async with session_factory() as session:
+        subscription = (await session.execute(select(Subscription))).scalar_one()
+
+    assert subscription.stripe_customer_id is None
+    assert subscription.stripe_subscription_id is None
+    assert subscription.stripe_price_id is None
+
+
+@pytest.mark.asyncio
+async def test_portal_service_clears_stale_stripe_customer(
+    client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    await register_user(client)
+
+    session_factory = app.state.test_session_factory
+    async with session_factory() as session:
+        subscription = (await session.execute(select(Subscription))).scalar_one()
+        subscription.stripe_customer_id = "cus_stale"
+        subscription.stripe_subscription_id = "sub_stale"
+        subscription.stripe_price_id = "price_stale"
+        await session.commit()
+
+    def fake_create_portal_session(**_kwargs):
+        raise StripeMissingCustomerError("missing customer")
+
+    monkeypatch.setattr(
+        customer_portal_service,
+        "create_billing_portal_session",
+        fake_create_portal_session,
+    )
+
+    async with session_factory() as session:
+        subscription = (await session.execute(select(Subscription))).scalar_one()
+        with pytest.raises(customer_portal_service.ApiError) as exc_info:
+            await customer_portal_service.create_customer_portal_redirect(
+                SubscriptionRepository(session),
+                user_id=subscription.user_id,
+                settings=Settings(
+                    frontend_url="https://www.kotobuddy.com",
+                    stripe_secret_key="sk_test_123",
+                ),
+            )
+        await session.commit()
+
+    assert exc_info.value.code == "billing_portal_unavailable"
+
+    async with session_factory() as session:
+        subscription = (await session.execute(select(Subscription))).scalar_one()
+
+    assert subscription.stripe_customer_id is None
+    assert subscription.stripe_subscription_id is None
+    assert subscription.stripe_price_id is None
 
 
 @pytest.mark.asyncio

@@ -7,6 +7,7 @@ from kotobuddy_api.config.settings import Settings
 from kotobuddy_api.integrations.stripe.client import (
     StripeConfigurationError,
     StripeIntegrationError,
+    StripeMissingCustomerError,
     create_billing_portal_session,
 )
 from kotobuddy_api.repositories.subscriptions import SubscriptionRepository
@@ -32,6 +33,18 @@ async def create_customer_portal_redirect(
             customer_id=subscription.stripe_customer_id,
             return_url=f"{settings.frontend_url.rstrip('/')}/settings/billing",
         )
+    except StripeMissingCustomerError:
+        await subscription_repository.update_stripe_fields(
+            subscription,
+            stripe_customer_id=None,
+            stripe_subscription_id=None,
+            stripe_price_id=None,
+        )
+        raise ApiError(
+            code="billing_portal_unavailable",
+            message="There is no Stripe billing profile to manage yet.",
+            status_code=status.HTTP_409_CONFLICT,
+        ) from None
     except StripeConfigurationError as exc:
         raise ApiError(
             code="billing_unavailable",
