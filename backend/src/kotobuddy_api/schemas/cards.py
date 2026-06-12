@@ -42,3 +42,13 @@ class FlashcardSummary(CardSchemaModel):
 
 class FlashcardListResponse(CardSchemaModel):
     items: list[FlashcardSummary]
+
+
+class DeleteFlashcardResponse(CardSchemaModel):
+    status: str = "deleted"
+    id: str
+
+
+class DeleteAllFlashcardsResponse(CardSchemaModel):
+    status: str = "deleted_all"
+    count: int

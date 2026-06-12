@@ -88,3 +88,15 @@ class FlashcardRepository:
             )
         )
         return result.scalar_one_or_none()
+
+    async def delete(self, flashcard: Flashcard) -> None:
+        await self.session.delete(flashcard)
+        await self.session.flush()
+
+    async def delete_all_by_user_id(self, *, user_id: str) -> int:
+        flashcards = await self.list_by_user_id(user_id=user_id)
+        count = len(flashcards)
+        for flashcard in flashcards:
+            await self.session.delete(flashcard)
+        await self.session.flush()
+        return count

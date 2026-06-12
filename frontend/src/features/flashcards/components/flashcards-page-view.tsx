@@ -1,8 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 
-import { useFlashcards } from "@/features/flashcards/hooks/use-flashcards";
+import {
+  useDeleteAllFlashcards,
+  useDeleteFlashcard,
+  useFlashcards,
+} from "@/features/flashcards/hooks/use-flashcards";
+import { ApiClientError } from "@/lib/api-client/errors";
 import { routes } from "@/lib/constants/routes";
 
 function formatCreatedAt(value: string) {
@@ -14,7 +20,54 @@ function formatCreatedAt(value: string) {
 
 export function FlashcardsPageView() {
   const { data, isLoading, isError, error } = useFlashcards();
+  const deleteFlashcardMutation = useDeleteFlashcard();
+  const deleteAllFlashcardsMutation = useDeleteAllFlashcards();
+  const [actionError, setActionError] = useState<string | null>(null);
   const flashcardCount = data?.items.length ?? 0;
+
+  async function handleDeleteFlashcard(flashcardId: string, lemma: string) {
+    const confirmed = window.confirm(
+      `Are you sure you want to delete the flashcard for "${lemma}"?`,
+    );
+    if (!confirmed) {
+      return;
+    }
+
+    setActionError(null);
+
+    try {
+      await deleteFlashcardMutation.mutateAsync(flashcardId);
+    } catch (mutationError) {
+      if (mutationError instanceof ApiClientError) {
+        setActionError(mutationError.message);
+        return;
+      }
+
+      setActionError("Something went wrong while deleting that flashcard.");
+    }
+  }
+
+  async function handleDeleteAllFlashcards() {
+    const confirmed = window.confirm(
+      "Are you sure you want to delete all flashcards for this account? This cannot be undone.",
+    );
+    if (!confirmed) {
+      return;
+    }
+
+    setActionError(null);
+
+    try {
+      await deleteAllFlashcardsMutation.mutateAsync();
+    } catch (mutationError) {
+      if (mutationError instanceof ApiClientError) {
+        setActionError(mutationError.message);
+        return;
+      }
+
+      setActionError("Something went wrong while deleting your flashcards.");
+    }
+  }
 
   return (
     <main className="library-page">
@@ -23,6 +76,7 @@ export function FlashcardsPageView() {
       <p className="page-copy">
         Save important words from real reading and keep them ready for upcoming review work.
       </p>
+      {actionError ? <p className="auth-form__error">{actionError}</p> : null}
       {!isLoading && !isError && flashcardCount > 0 ? (
         <p className="reader-shell__eyebrow">{flashcardCount} flashcards in your study list</p>
       ) : null}
@@ -100,10 +154,37 @@ export function FlashcardsPageView() {
                 ) : (
                   <p className="reader-token-detail__note">Source: {flashcard.sourceTitle}</p>
                 )
-              ) : null}
+                ) : null}
+              <div className="saved-text-page__actions">
+                <button
+                  type="button"
+                  className="danger-button"
+                  disabled={deleteFlashcardMutation.isPending || deleteAllFlashcardsMutation.isPending}
+                  onClick={() => {
+                    void handleDeleteFlashcard(flashcard.id, flashcard.lemma);
+                  }}
+                >
+                  {deleteFlashcardMutation.isPending ? "Deleting..." : "Delete flashcard"}
+                </button>
+              </div>
             </article>
           ))}
         </section>
+      ) : null}
+
+      {!isLoading && !isError && data && data.items.length > 0 ? (
+        <div className="saved-text-page__actions">
+          <button
+            type="button"
+            className="danger-button"
+            disabled={deleteAllFlashcardsMutation.isPending || deleteFlashcardMutation.isPending}
+            onClick={() => {
+              void handleDeleteAllFlashcards();
+            }}
+          >
+            {deleteAllFlashcardsMutation.isPending ? "Deleting all..." : "Delete all cards"}
+          </button>
+        </div>
       ) : null}
     </main>
   );

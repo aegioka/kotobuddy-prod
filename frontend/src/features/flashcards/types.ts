@@ -24,3 +24,13 @@ export type CreateFlashcardPayload = {
   sourceTextId?: string | null;
   sourceTitle?: string | null;
 };
+
+export type DeleteFlashcardResponse = {
+  status: "deleted";
+  id: string;
+};
+
+export type DeleteAllFlashcardsResponse = {
+  status: "deleted_all";
+  count: number;
+};

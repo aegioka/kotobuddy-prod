@@ -9,6 +9,8 @@ from kotobuddy_api.repositories.flashcards import FlashcardRepository
 from kotobuddy_api.repositories.saved_texts import SavedTextRepository
 from kotobuddy_api.schemas.cards import (
     CreateFlashcardRequest,
+    DeleteAllFlashcardsResponse,
+    DeleteFlashcardResponse,
     FlashcardListResponse,
     FlashcardSummary,
 )
@@ -91,3 +93,38 @@ async def create_card(
         due_at=snapshot.due_at,
         created_at=snapshot.created_at,
     )
+
+
+@router.delete("/{flashcard_id}", response_model=DeleteFlashcardResponse)
+async def delete_card(
+    flashcard_id: str,
+    user_id: str = Depends(require_authenticated_user_id),
+    _entitlement=Depends(require_active_entitlement),
+    session: AsyncSession = Depends(db_session),
+) -> DeleteFlashcardResponse:
+    repository = FlashcardRepository(session)
+    flashcard = await repository.get_by_id_and_user_id(
+        flashcard_id=flashcard_id,
+        user_id=user_id,
+    )
+    if flashcard is None:
+        raise ApiError(
+            code="flashcard_not_found",
+            message="This flashcard could not be found.",
+            status_code=404,
+        )
+
+    await repository.delete(flashcard)
+    await session.commit()
+    return DeleteFlashcardResponse(id=flashcard_id)
+
+
+@router.delete("", response_model=DeleteAllFlashcardsResponse)
+async def delete_all_cards(
+    user_id: str = Depends(require_authenticated_user_id),
+    _entitlement=Depends(require_active_entitlement),
+    session: AsyncSession = Depends(db_session),
+) -> DeleteAllFlashcardsResponse:
+    deleted_count = await FlashcardRepository(session).delete_all_by_user_id(user_id=user_id)
+    await session.commit()
+    return DeleteAllFlashcardsResponse(count=deleted_count)

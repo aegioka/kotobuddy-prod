@@ -2,7 +2,12 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { createFlashcard, getFlashcards } from "@/features/flashcards/api/flashcards-client";
+import {
+  createFlashcard,
+  deleteAllFlashcards,
+  deleteFlashcard,
+  getFlashcards,
+} from "@/features/flashcards/api/flashcards-client";
 import type { CreateFlashcardPayload } from "@/features/flashcards/types";
 import { queryKeys } from "@/lib/query/query-keys";
 
@@ -22,6 +27,34 @@ export function useCreateFlashcard() {
     mutationFn: (payload: CreateFlashcardPayload) => createFlashcard(payload),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.flashcards });
+    },
+  });
+}
+
+export function useDeleteFlashcard() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (flashcardId: string) => deleteFlashcard(flashcardId),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.flashcards }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.review }),
+      ]);
+    },
+  });
+}
+
+export function useDeleteAllFlashcards() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: deleteAllFlashcards,
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.flashcards }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.review }),
+      ]);
     },
   });
 }
