@@ -36,3 +36,7 @@ export type ResetPasswordRequest = {
 export type ResetPasswordResponse = {
   status: string;
 };
+
+export type LogoutResponse = {
+  status: string;
+};

@@ -6,6 +6,7 @@ import type {
   ForgotPasswordRequest,
   ForgotPasswordResponse,
   LoginRequest,
+  LogoutResponse,
   RegisterRequest,
   ResetPasswordRequest,
   ResetPasswordResponse,
@@ -36,6 +37,12 @@ export function completePasswordReset(payload: ResetPasswordRequest) {
   return httpClient<ResetPasswordResponse>("/auth/reset-password", {
     method: "POST",
     body: JSON.stringify(payload),
+  });
+}
+
+export function logoutLocalSession() {
+  return httpClient<LogoutResponse>("/auth/logout", {
+    method: "POST",
   });
 }
 

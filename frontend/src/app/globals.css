@@ -434,6 +434,15 @@ input {
   padding: 2rem;
 }
 
+.app-shell__actions {
+  margin-top: 1.5rem;
+}
+
+.app-shell__logout {
+  width: 100%;
+  justify-content: center;
+}
+
 .dashboard-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1078,6 +1087,83 @@ input {
 
 .review-session__card {
   max-width: 48rem;
+}
+
+.review-session__card--front,
+.review-session__card--flipped {
+  display: grid;
+  gap: 1rem;
+}
+
+.review-flashcard {
+  display: grid;
+  gap: 0.9rem;
+  width: 100%;
+  min-height: 18rem;
+  text-align: left;
+  border: 1px solid rgba(215, 205, 191, 0.96);
+  border-radius: 22px;
+  padding: 1.4rem;
+  background:
+    radial-gradient(circle at top right, rgba(125, 165, 205, 0.14), transparent 32%),
+    rgba(255, 252, 246, 0.98);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.review-flashcard:hover,
+.review-flashcard:focus-visible {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--primary) 35%, var(--border-hairline));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 10px 24px rgba(33, 26, 21, 0.08);
+  outline: none;
+}
+
+.review-flashcard__eyebrow {
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.review-flashcard__face {
+  display: grid;
+  gap: 0.9rem;
+  align-content: center;
+  justify-items: start;
+  flex: 1;
+  min-height: 12rem;
+}
+
+.review-flashcard__face--back {
+  align-content: start;
+}
+
+.review-flashcard__prompt {
+  font-family: "Cormorant Garamond", "Noto Serif JP", serif;
+  font-size: clamp(2.8rem, 5vw, 4.6rem);
+  line-height: 0.95;
+  color: var(--ink-primary);
+}
+
+.review-flashcard__answer {
+  font-size: 1.2rem;
+  line-height: 1.6;
+  color: var(--ink-primary);
+}
+
+.review-flashcard__detail,
+.review-flashcard__hint {
+  color: var(--ink-secondary);
+}
+
+.review-session__stats {
+  margin-top: 0;
 }
 
 .review-session__definition {

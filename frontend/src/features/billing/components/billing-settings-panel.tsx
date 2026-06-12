@@ -86,7 +86,7 @@ export function BillingSettingsPanel({
         {billingQuery.data.isEntitled
           ? billingQuery.data.status === "trialing" && endsAt
             ? `Your trial is active through ${endsAt}. You can set up paid billing now or wait until the trial window closes.`
-            : "Your access is active. Manage the subscription through Stripe when you need to update payment details or billing state."
+            : "Your access is active. Use Stripe whenever you need to update your billing method, cancel renewal, or manage subscription status."
           : "You are signed in, but your study access is inactive until the trial or paid subscription flow is active."}
       </p>
       <section className="dashboard-gate">
@@ -105,6 +105,15 @@ export function BillingSettingsPanel({
         {endsAt ? (
           <p className="dashboard-gate__body">Current access window ends on {endsAt}.</p>
         ) : null}
+        {billingQuery.data.hasStripeCustomer ? (
+          <p className="dashboard-gate__body">
+            To stop future charges or change your billing method, use the Stripe management portal below.
+          </p>
+        ) : (
+          <p className="dashboard-gate__body">
+            Once checkout is complete, Stripe will be where you manage payment details and cancellation.
+          </p>
+        )}
         {errorMessage ? <p className="auth-form__error">{errorMessage}</p> : null}
         <div className="dashboard-gate__actions">
           {billingQuery.data.canStartTrial ? (
@@ -140,7 +149,9 @@ export function BillingSettingsPanel({
               }}
               type="button"
             >
-              {portalMutation.isPending ? "Opening Stripe..." : "Open billing portal"}
+              {portalMutation.isPending
+                ? "Opening Stripe..."
+                : "Manage billing method or cancel subscription"}
             </button>
           ) : null}
         </div>

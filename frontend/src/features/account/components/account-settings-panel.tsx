@@ -11,6 +11,7 @@ import {
   useCreateCustomerPortalSession,
   useStartTrial,
 } from "@/features/billing/hooks/use-billing-status";
+import { LogoutButton } from "@/features/auth/components/logout-button";
 import { ApiClientError } from "@/lib/api-client/errors";
 import { routes } from "@/lib/constants/routes";
 
@@ -221,8 +222,13 @@ export function AccountSettingsPanel() {
                 {billingQuery.data.isEntitled
                   ? billingQuery.data.status === "trialing" && billingEndsAt
                     ? `Your trial is active through ${billingEndsAt}. You can keep reading now and set up paid billing whenever you are ready.`
-                    : "Your access is active. Use the Stripe billing tools whenever you need to manage payment details or subscription status."
+                    : "Your access is active. Use the Stripe billing tools whenever you need to manage payment details, cancellation, or subscription status."
                   : "Your access is currently inactive. Start the trial or reopen billing to recover the study workspace."}
+              </p>
+              <p className="account-settings__copy">
+                {billingQuery.data.hasStripeCustomer
+                  ? "Stripe handles billing-method changes, cancellation, and reactivation from the hosted billing portal."
+                  : "Once checkout is complete, Stripe will become the place to update your billing method or cancel later."}
               </p>
               <dl className="account-settings__meta">
                 <div>
@@ -260,7 +266,9 @@ export function AccountSettingsPanel() {
                     }}
                     type="button"
                   >
-                    {portalMutation.isPending ? "Opening Stripe..." : "Open billing portal"}
+                    {portalMutation.isPending
+                      ? "Opening Stripe..."
+                      : "Manage billing method and subscription"}
                   </button>
                 ) : null}
                 <Link className="button-link button-link--secondary" href={routes.billingSettings}>
@@ -269,6 +277,17 @@ export function AccountSettingsPanel() {
               </div>
             </>
           )}
+        </section>
+
+        <section className="account-settings__card">
+          <p className="account-settings__eyebrow">Session</p>
+          <h2 className="account-settings__title">Log out</h2>
+          <p className="account-settings__copy">
+            End the current session on this device and return to the public landing page.
+          </p>
+          <div className="account-settings__actions">
+            <LogoutButton className="button-link button-link--secondary" />
+          </div>
         </section>
       </div>
 

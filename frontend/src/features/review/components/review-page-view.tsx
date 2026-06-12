@@ -21,12 +21,14 @@ export function ReviewPageView() {
   const [answeredCardIds, setAnsweredCardIds] = useState<string[]>([]);
   const [answeredCount, setAnsweredCount] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [flippedCardId, setFlippedCardId] = useState<string | null>(null);
   const dueCount = data?.dueCount ?? 0;
   const visibleCards = useMemo(
     () => data?.items.filter((card) => !answeredCardIds.includes(card.id)) ?? [],
     [answeredCardIds, data?.items],
   );
   const currentCard = visibleCards[0] ?? null;
+  const isCardFlipped = currentCard ? flippedCardId === currentCard.id : false;
   const totalCards = useMemo(() => {
     return visibleCards.length + answeredCount;
   }, [answeredCount, visibleCards.length]);
@@ -52,6 +54,7 @@ export function ReviewPageView() {
       });
       setAnsweredCount((count) => count + 1);
       setAnsweredCardIds((ids) => [...ids, currentCard.id]);
+      setFlippedCardId(null);
     } catch (mutationError) {
       if (mutationError instanceof ApiClientError) {
         setErrorMessage(mutationError.message);
@@ -63,12 +66,28 @@ export function ReviewPageView() {
   }
 
   const handleKeyboardAnswer = useEffectEvent((key: string) => {
+    if (!isCardFlipped) {
+      return;
+    }
+
     const rating = getKeyboardRating(key);
     if (!rating) {
       return;
     }
 
     void handleAnswer(rating);
+  });
+
+  const handleKeyboardFlip = useEffectEvent((key: string) => {
+    if (!currentCard) {
+      return;
+    }
+
+    if (key !== " " && key !== "Enter") {
+      return;
+    }
+
+    setFlippedCardId((current) => (current === currentCard.id ? null : currentCard.id));
   });
 
   useEffect(() => {
@@ -89,6 +108,12 @@ export function ReviewPageView() {
         return;
       }
 
+      if (event.key === " " || event.key === "Enter") {
+        event.preventDefault();
+        handleKeyboardFlip(event.key);
+        return;
+      }
+
       if (!getKeyboardRating(event.key)) {
         return;
       }
@@ -98,7 +123,7 @@ export function ReviewPageView() {
 
     window.addEventListener("keydown", handleKeydown);
     return () => window.removeEventListener("keydown", handleKeydown);
-  }, [answerReview.isPending, currentCard]);
+  }, [answerReview.isPending, currentCard, isCardFlipped]);
 
   return (
     <main className="library-page">
@@ -153,17 +178,52 @@ export function ReviewPageView() {
               Card {answeredCount + 1} of {totalCards}
             </p>
           </div>
-          <article className="library-card review-session__card">
-            <h2>{currentCard.surface}</h2>
-            <dl className="library-card__meta">
-              <div>
-                <dt>Lemma</dt>
-                <dd>{currentCard.lemma}</dd>
-              </div>
-              <div>
-                <dt>Reading</dt>
-                <dd>{currentCard.reading ?? "—"}</dd>
-              </div>
+          <div
+            className={
+              isCardFlipped
+                ? "library-card review-session__card review-session__card--flipped"
+                : "library-card review-session__card review-session__card--front"
+            }
+          >
+            <button
+              type="button"
+              className="review-flashcard"
+              aria-pressed={isCardFlipped}
+              onClick={() =>
+                setFlippedCardId((current) => (current === currentCard.id ? null : currentCard.id))
+              }
+            >
+              <span className="review-flashcard__eyebrow">
+                {isCardFlipped ? "Back" : "Front"}
+              </span>
+              {!isCardFlipped ? (
+                <span className="review-flashcard__face">
+                  <span className="review-flashcard__prompt">
+                    {currentCard.lemma || currentCard.surface}
+                  </span>
+                  <span className="review-flashcard__hint">
+                    Click to flip for reading and meaning
+                  </span>
+                </span>
+              ) : (
+                <span className="review-flashcard__face review-flashcard__face--back">
+                  <span className="review-flashcard__answer">
+                    {currentCard.definition ?? "A learner-friendly definition is not available yet."}
+                  </span>
+                  <span className="review-flashcard__detail">
+                    Reading: {currentCard.reading ?? "—"}
+                  </span>
+                  <span className="review-flashcard__detail">
+                    Surface: {currentCard.surface}
+                  </span>
+                  <span className="review-flashcard__detail">
+                    Part of speech: {currentCard.partOfSpeech}
+                  </span>
+                  <span className="review-flashcard__hint">Click again to flip back</span>
+                </span>
+              )}
+            </button>
+            <dl className="library-card__meta review-session__stats">
               <div>
                 <dt>Reviews</dt>
                 <dd>{currentCard.reviewCount}</dd>
@@ -183,9 +243,6 @@ export function ReviewPageView() {
                 <dd>{currentCard.dueAt ? formatDateTime(currentCard.dueAt) : "Ready now"}</dd>
               </div>
             </dl>
-            <p className="review-session__definition">
-              {currentCard.definition ?? "A learner-friendly definition is not available yet."}
-            </p>
             {currentCard.sourceTitle ? (
               currentCard.sourceTextId ? (
                 <Link
@@ -198,53 +255,61 @@ export function ReviewPageView() {
                 <p className="reader-token-detail__note">Source: {currentCard.sourceTitle}</p>
               )
             ) : null}
-            <div className="review-session__actions" role="group" aria-label="Review actions">
-              <button
-                type="button"
-                className="review-action review-action--again"
-                aria-keyshortcuts="1 A"
-                disabled={answerReview.isPending}
-                onClick={() => void handleAnswer("again")}
-              >
-                <span>Again</span>
-                <small>1 / A</small>
-              </button>
-              <button
-                type="button"
-                className="review-action review-action--hard"
-                aria-keyshortcuts="2 H"
-                disabled={answerReview.isPending}
-                onClick={() => void handleAnswer("hard")}
-              >
-                <span>Hard</span>
-                <small>2 / H</small>
-              </button>
-              <button
-                type="button"
-                className="review-action review-action--good"
-                aria-keyshortcuts="3 G"
-                disabled={answerReview.isPending}
-                onClick={() => void handleAnswer("good")}
-              >
-                <span>{answerReview.isPending ? "Saving..." : "Good"}</span>
-                <small>3 / G</small>
-              </button>
-              <button
-                type="button"
-                className="review-action review-action--easy"
-                aria-keyshortcuts="4 E"
-                disabled={answerReview.isPending}
-                onClick={() => void handleAnswer("easy")}
-              >
-                <span>Easy</span>
-                <small>4 / E</small>
-              </button>
-            </div>
-            <p className="reader-token-detail__note">
-              Use the buttons or press 1-4 on your keyboard for a quick, focused review loop.
-            </p>
+            {isCardFlipped ? (
+              <div className="review-session__actions" role="group" aria-label="Review actions">
+                <button
+                  type="button"
+                  className="review-action review-action--again"
+                  aria-keyshortcuts="1 A"
+                  disabled={answerReview.isPending}
+                  onClick={() => void handleAnswer("again")}
+                >
+                  <span>Again</span>
+                  <small>1 / A</small>
+                </button>
+                <button
+                  type="button"
+                  className="review-action review-action--hard"
+                  aria-keyshortcuts="2 H"
+                  disabled={answerReview.isPending}
+                  onClick={() => void handleAnswer("hard")}
+                >
+                  <span>Hard</span>
+                  <small>2 / H</small>
+                </button>
+                <button
+                  type="button"
+                  className="review-action review-action--good"
+                  aria-keyshortcuts="3 G"
+                  disabled={answerReview.isPending}
+                  onClick={() => void handleAnswer("good")}
+                >
+                  <span>{answerReview.isPending ? "Saving..." : "Good"}</span>
+                  <small>3 / G</small>
+                </button>
+                <button
+                  type="button"
+                  className="review-action review-action--easy"
+                  aria-keyshortcuts="4 E"
+                  disabled={answerReview.isPending}
+                  onClick={() => void handleAnswer("easy")}
+                >
+                  <span>Easy</span>
+                  <small>4 / E</small>
+                </button>
+              </div>
+            ) : (
+              <p className="reader-token-detail__note">
+                Flip the card first, then choose Again, Hard, Good, or Easy.
+              </p>
+            )}
+            {isCardFlipped ? (
+              <p className="reader-token-detail__note">
+                Use the buttons or press 1-4 on your keyboard after flipping the card.
+              </p>
+            ) : null}
             {errorMessage ? <p className="auth-form__error">{errorMessage}</p> : null}
-          </article>
+          </div>
         </section>
       ) : null}
 
